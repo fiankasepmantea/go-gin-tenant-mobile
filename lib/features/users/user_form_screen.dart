@@ -144,6 +144,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     }
 
     final groups = ref.watch(groupsProvider).valueOrNull ?? const <Group>[];
+    final canReadGroups = ref.watch(canReadGroupsProvider);
     final selectable = groups.any((Group g) => g.id == _groupId) ? _groupId : null;
     final isMe = _editing && ref.watch(meProvider).valueOrNull?.userId == widget.userId;
 
@@ -205,20 +206,24 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         validator: v.password,
                       ),
                     ],
-                    const SizedBox(height: 16),
-                    LabeledDropdown<String?>(
-                      label: s.t('form.group'),
-                      value: selectable,
-                      items: <DropdownMenuItem<String?>>[
-                        DropdownMenuItem<String?>(value: null, child: Text(s.t('users.noGroup'))),
-                        for (final group in groups)
-                          DropdownMenuItem<String?>(
-                            value: group.id,
-                            child: Text(group.name, overflow: TextOverflow.ellipsis),
-                          ),
-                      ],
-                      onChanged: (String? value) => setState(() => _groupId = value),
-                    ),
+                    // Without permission to read groups there is no list to choose from; the group the user already
+                    // has stays as it is (it is sent back unchanged).
+                    if (canReadGroups) ...<Widget>[
+                      const SizedBox(height: 16),
+                      LabeledDropdown<String?>(
+                        label: s.t('form.group'),
+                        value: selectable,
+                        items: <DropdownMenuItem<String?>>[
+                          DropdownMenuItem<String?>(value: null, child: Text(s.t('users.noGroup'))),
+                          for (final group in groups)
+                            DropdownMenuItem<String?>(
+                              value: group.id,
+                              child: Text(group.name, overflow: TextOverflow.ellipsis),
+                            ),
+                        ],
+                        onChanged: (String? value) => setState(() => _groupId = value),
+                      ),
+                    ],
                     if (!isMe) ...<Widget>[
                       const SizedBox(height: 8),
                       SwitchListTile(

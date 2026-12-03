@@ -38,6 +38,19 @@ Same rule as the web console: if the group is the one of the signed-in user, a c
 `GET /api/v1/groups`, `GET/PUT /api/v1/groups/:id/permissions` or `GET /api/v1/rbac/endpoints` is refused before it is
 sent (`lockoutRisk`). When the app cannot find out whether it is the user's own group, it assumes it is.
 
+## Users who may not manage groups
+
+A user whose group was not granted `GET /api/v1/groups` (a cashier, for example) gets `403` on the group list. The app
+asks the server instead of guessing: `canReadGroupsProvider` is false after such a `403`, and then
+
+- the Groups tab is left out of the bottom navigation (and the user is moved away if they were on it),
+- the users list shows the group of a user only when its name is known, and never "No group" for a user who has one,
+- the group filter and the group picker of the user form are hidden (an edit sends the user's group back unchanged),
+- `ErrorView` shows a lock and "no access" for a `403`, without a retry button.
+
+While the list loads, or when it fails for another reason (no connection), the app assumes access. The server stays the
+only authority: this only keeps the screens honest. See the backend `docs/rbac.md`.
+
 ## Updates
 
 `GET /public/app-versions/check` runs once at start. `force_update` shows a screen that blocks the app and opens the

@@ -133,26 +133,66 @@ class _Splash extends StatelessWidget {
   }
 }
 
-/// The bottom navigation around the three main areas.
-class HomeShell extends StatelessWidget {
+/// The bottom navigation around the three main areas. The Groups area is left out for a user who may not read
+/// groups (see [canReadGroupsProvider]); the branch indexes of the router stay the same.
+class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.shell});
+
+  static const int usersBranch = 0;
+  static const int groupsBranch = 1;
+  static const int accountBranch = 2;
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s;
+    final canReadGroups = ref.watch(canReadGroupsProvider);
+
+    // The router branch behind each visible destination.
+    final branches = <int>[usersBranch, if (canReadGroups) groupsBranch, accountBranch];
+
+    // The user is on the Groups area when the server says they may not be: move them to the first area.
+    if (!canReadGroups && shell.currentIndex == groupsBranch) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => shell.goBranch(usersBranch));
+    }
+
+    final selected = branches.indexOf(shell.currentIndex);
     return Scaffold(
       body: shell,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (int index) => shell.goBranch(index, initialLocation: index == shell.currentIndex),
+        selectedIndex: selected < 0 ? 0 : selected,
+        onDestinationSelected: (int index) {
+          final branch = branches[index];
+          shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+        },
         destinations: <NavigationDestination>[
-          NavigationDestination(icon: const Icon(Icons.people_outline), selectedIcon: const Icon(Icons.people), label: s.t('nav.users')),
-          NavigationDestination(icon: const Icon(Icons.group_outlined), selectedIcon: const Icon(Icons.group), label: s.t('nav.groups')),
-          NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s.t('nav.account')),
+          for (final branch in branches) _destination(s, branch),
         ],
       ),
     );
+  }
+
+  NavigationDestination _destination(AppStrings s, int branch) {
+    switch (branch) {
+      case usersBranch:
+        return NavigationDestination(
+          icon: const Icon(Icons.people_outline),
+          selectedIcon: const Icon(Icons.people),
+          label: s.t('nav.users'),
+        );
+      case groupsBranch:
+        return NavigationDestination(
+          icon: const Icon(Icons.group_outlined),
+          selectedIcon: const Icon(Icons.group),
+          label: s.t('nav.groups'),
+        );
+      default:
+        return NavigationDestination(
+          icon: const Icon(Icons.person_outline),
+          selectedIcon: const Icon(Icons.person),
+          label: s.t('nav.account'),
+        );
+    }
   }
 }

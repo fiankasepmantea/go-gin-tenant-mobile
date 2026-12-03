@@ -207,9 +207,12 @@ class _UserTile extends StatelessWidget {
     final s = context.s;
     final scheme = Theme.of(context).colorScheme;
     final initial = user.displayName.isEmpty ? '?' : user.displayName.substring(0, 1).toUpperCase();
+    // A user with a group whose name is not known (the viewer may not read groups) shows no group at all: saying
+    // "No group" there would be wrong.
+    final groupLabel = user.groupId == null ? s.t('users.noGroup') : groupName;
     final subtitle = <String>[
       user.username,
-      groupName ?? s.t('users.noGroup'),
+      if (groupLabel != null) groupLabel,
       if (!user.isActive) s.t('users.inactive'),
     ].join('  •  ');
     return ListTile(
@@ -294,17 +297,20 @@ class _FiltersSheetState extends State<_FiltersSheet> {
               enableSuggestions: false,
               decoration: InputDecoration(labelText: s.t('users.filterUsername')),
             ),
-            const SizedBox(height: 16),
-            LabeledDropdown<String?>(
-              label: s.t('users.group'),
-              value: _groupId,
-              items: <DropdownMenuItem<String?>>[
-                DropdownMenuItem<String?>(value: null, child: Text(s.t('users.allGroups'))),
-                for (final group in widget.groups)
-                  DropdownMenuItem<String?>(value: group.id, child: Text(group.name, overflow: TextOverflow.ellipsis)),
-              ],
-              onChanged: (String? value) => setState(() => _groupId = value),
-            ),
+            // Without the list of groups (the viewer may not read them) there is nothing to filter by.
+            if (widget.groups.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 16),
+              LabeledDropdown<String?>(
+                label: s.t('users.group'),
+                value: _groupId,
+                items: <DropdownMenuItem<String?>>[
+                  DropdownMenuItem<String?>(value: null, child: Text(s.t('users.allGroups'))),
+                  for (final group in widget.groups)
+                    DropdownMenuItem<String?>(value: group.id, child: Text(group.name, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (String? value) => setState(() => _groupId = value),
+              ),
+            ],
             const SizedBox(height: 16),
             LabeledDropdown<bool?>(
               label: s.t('users.status'),

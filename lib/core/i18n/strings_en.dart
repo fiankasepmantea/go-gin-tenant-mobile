@@ -130,6 +130,7 @@ const Map<String, String> stringsEn = <String, String>{
   'error.unauthorized': 'Your session ended. Please sign in again.',
   'error.invalid_refresh_token': 'Your session ended. Please sign in again.',
   'error.forbidden': 'You are not allowed to do this.',
+  'error.forbiddenPage': 'Your account does not have access to this page. Ask an administrator if you need it.',
   'error.not_found': 'Not found.',
   'error.conflict': 'Already exists (username or email is taken).',
   'error.validation_failed': 'Some fields are not valid.',
