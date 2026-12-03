@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../core/api/api_client.dart';
+import '../core/api/api_exception.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/auth/me.dart';
 import '../features/groups/group.dart';
@@ -54,6 +55,14 @@ final FutureProvider<Me> meProvider = FutureProvider<Me>((Ref ref) async {
 final FutureProvider<List<Group>> groupsProvider = FutureProvider<List<Group>>((Ref ref) async {
   if (!ref.watch(signedInProvider)) return const <Group>[];
   return ref.watch(groupsRepositoryProvider).list();
+});
+
+/// Whether the signed-in user may read the groups of the tenant. The answer comes from the server itself: a 403 on
+/// the group list means the user's group was not granted `GET /groups` (a cashier, for example). While the list is
+/// loading, or when it failed for another reason (no network), the answer is "yes", so nothing flickers away.
+final Provider<bool> canReadGroupsProvider = Provider<bool>((Ref ref) {
+  final error = ref.watch(groupsProvider).error;
+  return !(error is ApiException && error.status == 403);
 });
 
 /// The language of the app, remembered between launches.

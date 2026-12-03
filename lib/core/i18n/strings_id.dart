@@ -130,6 +130,7 @@ const Map<String, String> stringsId = <String, String>{
   'error.unauthorized': 'Sesi berakhir. Silakan masuk lagi.',
   'error.invalid_refresh_token': 'Sesi berakhir. Silakan masuk lagi.',
   'error.forbidden': 'Anda tidak punya izin untuk tindakan ini.',
+  'error.forbiddenPage': 'Akun Anda tidak punya akses ke halaman ini. Hubungi administrator bila Anda memerlukannya.',
   'error.not_found': 'Data tidak ditemukan.',
   'error.conflict': 'Data sudah ada (username atau email dipakai).',
   'error.validation_failed': 'Ada isian yang belum valid.',
