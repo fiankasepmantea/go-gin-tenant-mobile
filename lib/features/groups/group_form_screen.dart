@@ -26,6 +26,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
 
   bool get _editing => widget.groupId != null;
 
+  String _visibility = Group.visibilityTenant;
   bool _filled = false;
   bool _submitting = false;
   Object? _error;
@@ -50,9 +51,18 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
     final repository = ref.read(groupsRepositoryProvider);
     try {
       if (_editing) {
-        await repository.update(widget.groupId!, name: _name.text.trim(), description: _description.text.trim());
+        await repository.update(
+          widget.groupId!,
+          name: _name.text.trim(),
+          description: _description.text.trim(),
+          userVisibility: _visibility,
+        );
       } else {
-        await repository.create(name: _name.text.trim(), description: _description.text.trim());
+        await repository.create(
+          name: _name.text.trim(),
+          description: _description.text.trim(),
+          userVisibility: _visibility,
+        );
       }
       ref.invalidate(groupsProvider);
       if (!mounted) return;
@@ -93,6 +103,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
           // Fill the fields once; later rebuilds keep what the user typed.
           _name.text = found.name;
           _description.text = found.description;
+          _visibility = found.userVisibility;
           _filled = true;
           return _buildForm(context, title);
         },
@@ -136,6 +147,29 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
                       maxLines: 4,
                       maxLength: 500,
                       forceErrorText: s.fieldError(_error, 'description'),
+                    ),
+                    const SizedBox(height: 8),
+                    LabeledDropdown<String>(
+                      label: s.t('groups.visibility'),
+                      value: _visibility,
+                      items: <DropdownMenuItem<String>>[
+                        DropdownMenuItem<String>(
+                          value: Group.visibilityTenant,
+                          child: Text(s.t('groups.visibilityTenant'), overflow: TextOverflow.ellipsis),
+                        ),
+                        DropdownMenuItem<String>(
+                          value: Group.visibilityGroup,
+                          child: Text(s.t('groups.visibilityGroup'), overflow: TextOverflow.ellipsis),
+                        ),
+                      ],
+                      onChanged: (String? value) => setState(() => _visibility = value ?? Group.visibilityTenant),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, left: 4),
+                      child: Text(
+                        s.t(_visibility == Group.visibilityGroup ? 'groups.visibilityGroupHelp' : 'groups.visibilityTenantHelp'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
                     const SizedBox(height: 24),
                     FilledButton(

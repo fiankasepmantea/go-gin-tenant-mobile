@@ -8,6 +8,7 @@ class User {
     required this.groupId,
     required this.isActive,
     required this.level,
+    this.groupName,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -19,6 +20,7 @@ class User {
       groupId: json['group_id'] as String?,
       isActive: (json['is_active'] as bool?) ?? true,
       level: (json['level'] as String?) ?? 'tenant',
+      groupName: json['group_name'] as String?,
     );
   }
 
@@ -29,6 +31,9 @@ class User {
   final String? groupId;
   final bool isActive;
   final String level;
+
+  /// The name of the group, sent by the API with every user (null: no group).
+  final String? groupName;
 
   /// What to show as the headline of a row.
   String get displayName => name.isEmpty ? username : name;
