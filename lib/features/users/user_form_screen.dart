@@ -27,6 +27,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   final TextEditingController _username = TextEditingController();
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
+  final TextEditingController _rank = TextEditingController(text: '0');
 
   bool get _editing => widget.userId != null;
 
@@ -50,6 +51,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     _username.dispose();
     _email.dispose();
     _password.dispose();
+    _rank.dispose();
     super.dispose();
   }
 
@@ -67,6 +69,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         _username.text = user.username;
         _email.text = user.email;
         _groupId = user.groupId;
+        _rank.text = '${user.groupRank}';
         _isActive = user.isActive;
         _loading = false;
       });
@@ -101,6 +104,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           name: _name.text.trim(),
           email: _email.text.trim(),
           groupId: _groupId,
+          groupRank: int.tryParse(_rank.text.trim()),
           // Nobody can deactivate their own account, so the status is not sent for them.
           isActive: isMe ? null : _isActive,
         );
@@ -112,6 +116,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           password: _password.text,
           isActive: _isActive,
           groupId: _groupId,
+          groupRank: int.tryParse(_rank.text.trim()),
         );
       }
       if (!mounted) return;
@@ -224,6 +229,18 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         onChanged: (String? value) => setState(() => _groupId = value),
                       ),
                     ],
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _rank,
+                      decoration: InputDecoration(labelText: s.t('users.rank'), helperText: s.t('users.rankHelp'), helperMaxLines: 3),
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      forceErrorText: s.fieldError(_error, 'group_rank'),
+                      validator: (String? value) {
+                        final rank = int.tryParse((value ?? '').trim());
+                        return rank == null || rank < 0 || rank > 1000 ? s.t('users.rankInvalid') : null;
+                      },
+                    ),
                     if (!isMe) ...<Widget>[
                       const SizedBox(height: 8),
                       SwitchListTile(

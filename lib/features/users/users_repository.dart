@@ -35,6 +35,7 @@ class UsersRepository {
     required String password,
     required bool isActive,
     String? groupId,
+    int? groupRank,
   }) async {
     await _api.post(
       '/users',
@@ -45,6 +46,7 @@ class UsersRepository {
         'password': password,
         'is_active': isActive,
         if (groupId != null) 'group_id': groupId,
+        if (groupRank != null) 'group_rank': groupRank,
       },
     );
   }
@@ -55,6 +57,7 @@ class UsersRepository {
     required String name,
     required String email,
     required String? groupId,
+    int? groupRank,
     bool? isActive,
   }) async {
     await _api.patch(
@@ -63,6 +66,7 @@ class UsersRepository {
         'name': name,
         'email': email,
         'group_id': groupId ?? '',
+        if (groupRank != null) 'group_rank': groupRank,
         if (isActive != null) 'is_active': isActive,
       },
     );

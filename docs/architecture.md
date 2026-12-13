@@ -58,7 +58,9 @@ The API decides, and the app only shows what it gets. Every user in `GET /users`
 `user_visibility`: `tenant` (members see every user of the tenant, the default) or `group` (members see only the users
 of their own group). Users of another tenant are never returned, whatever the setting. The group form has a selector
 for it. A user who sees only their group also cannot add users to another group, and the API answers `403` or `404`
-where the app would offer it: the screens do not hide those actions. See the backend `docs/users-api.md`.
+where the app would offer it: the screens do not hide those actions. Inside a `group` group a user also has a level
+(`group_rank`, 0-1000, a field in the user form): a user sees the users of the group of lower or equal level, so a manager
+sees the staff and the staff does not see the manager. The API enforces it; the list simply comes back shorter. See the backend `docs/users-api.md`.
 
 ## Updates
 

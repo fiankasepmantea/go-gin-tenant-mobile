@@ -9,6 +9,7 @@ class User {
     required this.isActive,
     required this.level,
     this.groupName,
+    this.groupRank = 0,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -21,6 +22,7 @@ class User {
       isActive: (json['is_active'] as bool?) ?? true,
       level: (json['level'] as String?) ?? 'tenant',
       groupName: json['group_name'] as String?,
+      groupRank: (json['group_rank'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -34,6 +36,10 @@ class User {
 
   /// The name of the group, sent by the API with every user (null: no group).
   final String? groupName;
+
+  /// The level in the group, 0-1000. In a group whose members see only their own group, a user sees the users
+  /// of lower or equal level, so a manager sees the staff and the staff does not see the manager.
+  final int groupRank;
 
   /// What to show as the headline of a row.
   String get displayName => name.isEmpty ? username : name;
