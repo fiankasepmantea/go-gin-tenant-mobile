@@ -115,6 +115,11 @@ const Map<String, String> stringsEn = <String, String>{
   'form.username': 'Username',
   'form.usernameLength': 'Username must be 3 to 64 characters.',
   'form.group': 'Group (optional)',
+  'form.unit': 'Unit (optional)',
+  'users.noUnit': 'No unit',
+  'groups.visibilityUnit': 'Own unit and the units below',
+  'groups.visibilityUnitHelp':
+      'Members see the users of their own unit and of every unit below it, never above or beside. Set the unit of a user in the user form.',
   'form.isActive': 'Active',
   'form.showPassword': 'Show password',
   'form.hidePassword': 'Hide password',

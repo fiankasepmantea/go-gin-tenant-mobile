@@ -36,6 +36,7 @@ class UsersRepository {
     required bool isActive,
     String? groupId,
     int? groupRank,
+    String? unitId,
   }) async {
     await _api.post(
       '/users',
@@ -47,17 +48,20 @@ class UsersRepository {
         'is_active': isActive,
         if (groupId != null) 'group_id': groupId,
         if (groupRank != null) 'group_rank': groupRank,
+        if (unitId != null) 'unit_id': unitId,
       },
     );
   }
 
-  /// PATCH /users/:id changes only what is sent. `group_id: ""` removes the user from the group.
+  /// PATCH /users/:id changes only what is sent. `group_id: ""` removes the user from the group, `unit_id: ""` from the unit.
   Future<void> update(
     String id, {
     required String name,
     required String email,
     required String? groupId,
     int? groupRank,
+    String? unitId,
+    bool includeUnit = false,
     bool? isActive,
   }) async {
     await _api.patch(
@@ -67,6 +71,8 @@ class UsersRepository {
         'email': email,
         'group_id': groupId ?? '',
         if (groupRank != null) 'group_rank': groupRank,
+        // Only sent when the form could show the unit of the user; `unit_id: ""` removes the user from the unit.
+        if (includeUnit) 'unit_id': unitId ?? '',
         if (isActive != null) 'is_active': isActive,
       },
     );

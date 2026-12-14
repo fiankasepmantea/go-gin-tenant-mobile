@@ -161,13 +161,21 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
                           value: Group.visibilityGroup,
                           child: Text(s.t('groups.visibilityGroup'), overflow: TextOverflow.ellipsis),
                         ),
+                        DropdownMenuItem<String>(
+                          value: Group.visibilityUnit,
+                          child: Text(s.t('groups.visibilityUnit'), overflow: TextOverflow.ellipsis),
+                        ),
                       ],
                       onChanged: (String? value) => setState(() => _visibility = value ?? Group.visibilityTenant),
                     ),
                     Padding(
                       padding: const EdgeInsets.only(top: 6, left: 4),
                       child: Text(
-                        s.t(_visibility == Group.visibilityGroup ? 'groups.visibilityGroupHelp' : 'groups.visibilityTenantHelp'),
+                        s.t(switch (_visibility) {
+          Group.visibilityGroup => 'groups.visibilityGroupHelp',
+          Group.visibilityUnit => 'groups.visibilityUnitHelp',
+          _ => 'groups.visibilityTenantHelp',
+        }),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),

@@ -10,6 +10,9 @@ class User {
     required this.level,
     this.groupName,
     this.groupRank = 0,
+    this.unitId,
+    this.unitCode,
+    this.unitName,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -23,6 +26,9 @@ class User {
       level: (json['level'] as String?) ?? 'tenant',
       groupName: json['group_name'] as String?,
       groupRank: (json['group_rank'] as num?)?.toInt() ?? 0,
+      unitId: json['unit_id'] as String?,
+      unitCode: json['unit_code'] as String?,
+      unitName: json['unit_name'] as String?,
     );
   }
 
@@ -40,6 +46,11 @@ class User {
   /// The level in the group, 0-1000. In a group whose members see only their own group, a user sees the users
   /// of lower or equal level, so a manager sees the staff and the staff does not see the manager.
   final int groupRank;
+
+  /// The unit of the organisation tree (null: none) with its code and name, sent by the API with every user.
+  final String? unitId;
+  final String? unitCode;
+  final String? unitName;
 
   /// What to show as the headline of a row.
   String get displayName => name.isEmpty ? username : name;

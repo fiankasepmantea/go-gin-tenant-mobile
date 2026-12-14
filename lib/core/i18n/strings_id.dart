@@ -115,6 +115,11 @@ const Map<String, String> stringsId = <String, String>{
   'form.username': 'Username',
   'form.usernameLength': 'Username 3 sampai 64 karakter.',
   'form.group': 'Grup (opsional)',
+  'form.unit': 'Satuan (opsional)',
+  'users.noUnit': 'Tanpa satuan',
+  'groups.visibilityUnit': 'Satuan sendiri dan satuan di bawahnya',
+  'groups.visibilityUnitHelp':
+      'Anggota melihat pengguna di satuannya sendiri dan semua satuan di bawahnya, tidak ke atas atau ke samping. Atur satuan pengguna di form pengguna.',
   'form.isActive': 'Aktif',
   'form.showPassword': 'Tampilkan kata sandi',
   'form.hidePassword': 'Sembunyikan kata sandi',

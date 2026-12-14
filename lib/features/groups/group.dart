@@ -21,11 +21,13 @@ class Group {
   final String description;
 
   /// What the members of the group see in the user list: [visibilityTenant] (every user of the tenant) or
-  /// [visibilityGroup] (only the users of their own group).
+  /// [visibilityGroup] (only the users of their own group) or [visibilityUnit] (their own unit and the units
+  /// below it).
   final String userVisibility;
 
   static const String visibilityTenant = 'tenant';
   static const String visibilityGroup = 'group';
+  static const String visibilityUnit = 'unit';
 }
 
 /// One grantable endpoint (GET /rbac/endpoints).

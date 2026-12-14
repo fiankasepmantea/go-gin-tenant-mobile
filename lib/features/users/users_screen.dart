@@ -214,6 +214,7 @@ class _UserTile extends StatelessWidget {
       user.username,
       if (groupLabel != null) groupLabel,
       if (user.groupRank > 0) '${s.t('users.rankShort')} ${user.groupRank}',
+      if (user.unitName != null) user.unitName!,
       if (!user.isActive) s.t('users.inactive'),
     ].join('  ·  ');
     return ListTile(

@@ -11,6 +11,8 @@ import '../features/auth/me.dart';
 import '../features/groups/group.dart';
 import '../features/groups/groups_repository.dart';
 import '../features/update/app_version_repository.dart';
+import '../features/units/unit.dart';
+import '../features/units/units_repository.dart';
 import '../features/update/update_info.dart';
 import '../features/users/users_repository.dart';
 import 'core_providers.dart';
@@ -55,6 +57,21 @@ final FutureProvider<Me> meProvider = FutureProvider<Me>((Ref ref) async {
 final FutureProvider<List<Group>> groupsProvider = FutureProvider<List<Group>>((Ref ref) async {
   if (!ref.watch(signedInProvider)) return const <Group>[];
   return ref.watch(groupsRepositoryProvider).list();
+});
+
+final Provider<UnitsRepository> unitsRepositoryProvider =
+    Provider<UnitsRepository>((Ref ref) => UnitsRepository(ref.watch(apiClientProvider)));
+
+/// The units of the tenant, for the unit picker of the user form. Only administrators may read them: for anyone
+/// else the request fails (403) and the picker is not shown. Invalidate it after units change.
+final FutureProvider<List<Unit>> unitsProvider = FutureProvider<List<Unit>>((Ref ref) async {
+  if (!ref.watch(signedInProvider)) return const <Unit>[];
+  try {
+    return await ref.watch(unitsRepositoryProvider).list();
+  } on ApiException catch (error) {
+    if (error.status == 403) return const <Unit>[];
+    rethrow;
+  }
 });
 
 /// Whether the signed-in user may read the groups of the tenant. The answer comes from the server itself: a 403 on
