@@ -117,6 +117,8 @@ const Map<String, String> stringsEn = <String, String>{
   'form.group': 'Group (optional)',
   'form.unit': 'Unit (optional)',
   'users.noUnit': 'No unit',
+  'users.extraGroups': 'Extra groups (two roles)',
+  'users.extraGroupsHelp': 'The permissions of all groups add up. The widest visibility wins. The group above still decides the level.',
   'groups.visibilityUnit': 'Own unit and the units below',
   'groups.visibilityUnitHelp':
       'Members see the users of their own unit and of every unit below it, never above or beside. Set the unit of a user in the user form.',

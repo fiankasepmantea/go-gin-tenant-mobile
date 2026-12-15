@@ -74,6 +74,18 @@ void main() {
       expect(User.fromJson(<String, dynamic>{'user_id': 'u1', 'username': 'old'}).unitId, isNull);
     });
 
+    test('reads the extra groups, none when the API does not send them', () {
+      final user = User.fromJson(<String, dynamic>{
+        'user_id': 'u1',
+        'username': 'duahat',
+        'extra_groups': <Object?>[
+          <String, Object?>{'group_id': 'g2', 'name': 'gudang'},
+        ],
+      });
+      expect(user.extraGroups.map((GroupRef g) => (g.id, g.name)), <(String, String)>[('g2', 'gudang')]);
+      expect(User.fromJson(<String, dynamic>{'user_id': 'u1', 'username': 'old'}).extraGroups, isEmpty);
+    });
+
     test('an older API without group_name still parses', () {
       final user = User.fromJson(<String, dynamic>{'user_id': 'u1', 'username': 'test'});
       expect(user.groupName, isNull);
@@ -164,6 +176,29 @@ void main() {
       expect(sent[2]['unit_id'], 'n1');
       expect(sent[3]['unit_id'], '', reason: 'an empty unit removes the user from the unit');
       expect(sent[4].containsKey('unit_id'), isFalse, reason: 'the picker could not show the unit: leave it as it is');
+    });
+  });
+
+  group('UsersRepository extra groups', () {
+    test('are sent on create when given, and on update when the form could show them', () async {
+      final setup = _setup();
+      final repository = UsersRepository(setup.client);
+      await repository.create(
+        name: 'A',
+        username: 'duahat',
+        email: 'a@example.com',
+        password: 'a-long-enough-password',
+        isActive: true,
+        extraGroupIds: <String>['g2'],
+      );
+      await repository.update('u1', name: 'A', email: 'a@example.com', groupId: 'g1', extraGroupIds: <String>['g2']);
+      await repository.update('u1', name: 'A', email: 'a@example.com', groupId: 'g1', extraGroupIds: <String>[]);
+      await repository.update('u1', name: 'A', email: 'a@example.com', groupId: 'g1');
+      final sent = <Map<String, dynamic>>[for (final r in setup.adapter.requests) r.data as Map<String, dynamic>];
+      expect(sent[0]['extra_group_ids'], <String>['g2']);
+      expect(sent[1]['extra_group_ids'], <String>['g2']);
+      expect(sent[2]['extra_group_ids'], <String>[], reason: 'an empty list removes them all');
+      expect(sent[3].containsKey('extra_group_ids'), isFalse, reason: 'the form could not show them: leave as is');
     });
   });
 

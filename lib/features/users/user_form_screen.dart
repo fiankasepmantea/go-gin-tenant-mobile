@@ -39,6 +39,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   Object? _error;
   String? _groupId;
   String? _unitId;
+  final Set<String> _extraGroupIds = <String>{};
   bool _isActive = true;
 
   @override
@@ -72,6 +73,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         _email.text = user.email;
         _groupId = user.groupId;
         _unitId = user.unitId;
+        _extraGroupIds
+          ..clear()
+          ..addAll(user.extraGroups.map((GroupRef g) => g.id));
         _rank.text = '${user.groupRank}';
         _isActive = user.isActive;
         _loading = false;
@@ -104,6 +108,10 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     // the unit of the user stays as it is.
     final units = ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
     final canPickUnit = units.isNotEmpty && (_unitId == null || units.any((Unit u) => u.id == _unitId));
+    // The extra groups are only sent when the picker could show all of them (the groups may not be readable).
+    final groups = ref.read(groupsProvider).valueOrNull ?? const <Group>[];
+    final canPickExtra = groups.length > 1 && _extraGroupIds.every((String id) => groups.any((Group g) => g.id == id));
+    final extra = _extraGroupIds.where((String id) => id != _groupId).toList();
     try {
       if (_editing) {
         await repository.update(
@@ -114,6 +122,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           groupRank: int.tryParse(_rank.text.trim()),
           unitId: _unitId,
           includeUnit: canPickUnit,
+          extraGroupIds: canPickExtra ? extra : null,
           // Nobody can deactivate their own account, so the status is not sent for them.
           isActive: isMe ? null : _isActive,
         );
@@ -127,6 +136,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           groupId: _groupId,
           groupRank: int.tryParse(_rank.text.trim()),
           unitId: canPickUnit ? _unitId : null,
+          extraGroupIds: canPickExtra ? extra : null,
         );
       }
       if (!mounted) return;
@@ -239,6 +249,32 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                             ),
                         ],
                         onChanged: (String? value) => setState(() => _groupId = value),
+                      ),
+                    ],
+                    if (canReadGroups && groups.length > 1) ...<Widget>[
+                      const SizedBox(height: 16),
+                      Text(s.t('users.extraGroups'), style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(s.t('users.extraGroupsHelp'), style: Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: <Widget>[
+                          for (final group in groups)
+                            if (group.id != _groupId)
+                              FilterChip(
+                                label: Text(group.name),
+                                selected: _extraGroupIds.contains(group.id),
+                                onSelected: (bool on) => setState(() {
+                                  if (on) {
+                                    _extraGroupIds.add(group.id);
+                                  } else {
+                                    _extraGroupIds.remove(group.id);
+                                  }
+                                }),
+                              ),
+                        ],
                       ),
                     ],
                     if (units.isNotEmpty) ...<Widget>[

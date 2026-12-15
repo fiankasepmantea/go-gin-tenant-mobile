@@ -117,6 +117,8 @@ const Map<String, String> stringsId = <String, String>{
   'form.group': 'Grup (opsional)',
   'form.unit': 'Satuan (opsional)',
   'users.noUnit': 'Tanpa satuan',
+  'users.extraGroups': 'Grup tambahan (rangkap jabatan)',
+  'users.extraGroupsHelp': 'Izin semua grup digabung. Jangkauan lihat yang paling luas yang berlaku. Grup di atas tetap menentukan level.',
   'groups.visibilityUnit': 'Satuan sendiri dan satuan di bawahnya',
   'groups.visibilityUnitHelp':
       'Anggota melihat pengguna di satuannya sendiri dan semua satuan di bawahnya, tidak ke atas atau ke samping. Atur satuan pengguna di form pengguna.',

@@ -62,7 +62,7 @@ where the app would offer it: the screens do not hide those actions. Inside a `g
 (`group_rank`, 0-1000, a field in the user form): a user sees the users of the group of lower or equal level, so a manager
 sees the staff and the staff does not see the manager. The API enforces it; the list simply comes back shorter. See the backend `docs/users-api.md`.
 
-For an organisation with a tree of units (Mabes, Polda, Polres, Polsek) a user has a unit (`unit_id`, `unit_code`, `unit_name`) and a group can have the visibility `unit`: its members see their own unit and every unit below it. The user form shows a unit picker when `GET /units` is allowed (administrators; for anyone else the list is empty and the picker is hidden, and the unit is sent only when the picker could show it). The units themselves are managed in the web console. Needs the backend migration 000016.
+For an organisation with a tree of units (Mabes, Polda, Polres, Polsek) a user has a unit (`unit_id`, `unit_code`, `unit_name`) and a group can have the visibility `unit`: its members see their own unit and every unit below it. The user form shows a unit picker when `GET /units` is allowed (administrators; for anyone else the list is empty and the picker is hidden, and the unit is sent only when the picker could show it). The units themselves are managed in the web console. A person with two roles has extra groups (`extra_groups` on the user, chips in the user form): permissions add up and the widest visibility wins; the chips are sent only when the form could show every extra group the user has (needs backend migration 000017). Needs the backend migration 000016.
 
 ## Updates
 

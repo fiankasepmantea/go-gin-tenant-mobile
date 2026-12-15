@@ -213,6 +213,7 @@ class _UserTile extends StatelessWidget {
     final subtitle = <String>[
       user.username,
       if (groupLabel != null) groupLabel,
+      for (final extra in user.extraGroups) '+ ${extra.name}',
       if (user.groupRank > 0) '${s.t('users.rankShort')} ${user.groupRank}',
       if (user.unitName != null) user.unitName!,
       if (!user.isActive) s.t('users.inactive'),

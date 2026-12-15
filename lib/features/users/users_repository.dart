@@ -37,6 +37,7 @@ class UsersRepository {
     String? groupId,
     int? groupRank,
     String? unitId,
+    List<String>? extraGroupIds,
   }) async {
     await _api.post(
       '/users',
@@ -49,6 +50,7 @@ class UsersRepository {
         if (groupId != null) 'group_id': groupId,
         if (groupRank != null) 'group_rank': groupRank,
         if (unitId != null) 'unit_id': unitId,
+        if (extraGroupIds != null && extraGroupIds.isNotEmpty) 'extra_group_ids': extraGroupIds,
       },
     );
   }
@@ -62,6 +64,7 @@ class UsersRepository {
     int? groupRank,
     String? unitId,
     bool includeUnit = false,
+    List<String>? extraGroupIds,
     bool? isActive,
   }) async {
     await _api.patch(
@@ -73,6 +76,8 @@ class UsersRepository {
         if (groupRank != null) 'group_rank': groupRank,
         // Only sent when the form could show the unit of the user; `unit_id: ""` removes the user from the unit.
         if (includeUnit) 'unit_id': unitId ?? '',
+        // Only sent when the form could show every extra group of the user; an empty list removes them all.
+        if (extraGroupIds != null) 'extra_group_ids': extraGroupIds,
         if (isActive != null) 'is_active': isActive,
       },
     );
