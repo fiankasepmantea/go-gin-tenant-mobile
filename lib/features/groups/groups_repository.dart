@@ -17,12 +17,29 @@ class GroupsRepository {
     return PagedResult<Group>.fromEnvelope(body, Group.fromJson).items;
   }
 
-  Future<void> create({required String name, required String description}) async {
-    await _api.post('/groups', data: <String, dynamic>{'name': name, 'description': description});
+  Future<void> create({
+    required String name,
+    required String description,
+    String userVisibility = Group.visibilityTenant,
+  }) async {
+    await _api.post('/groups', data: <String, dynamic>{
+      'name': name,
+      'description': description,
+      'user_visibility': userVisibility,
+    });
   }
 
-  Future<void> update(String id, {required String name, required String description}) async {
-    await _api.patch('/groups/$id', data: <String, dynamic>{'name': name, 'description': description});
+  Future<void> update(
+    String id, {
+    required String name,
+    required String description,
+    String userVisibility = Group.visibilityTenant,
+  }) async {
+    await _api.patch('/groups/$id', data: <String, dynamic>{
+      'name': name,
+      'description': description,
+      'user_visibility': userVisibility,
+    });
   }
 
   Future<void> delete(String id) async {

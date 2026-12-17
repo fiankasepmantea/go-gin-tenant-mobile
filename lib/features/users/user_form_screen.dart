@@ -8,6 +8,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/ui/validators.dart';
 import '../../core/ui/widgets.dart';
 import '../groups/group.dart';
+import '../units/unit.dart';
 import 'user.dart';
 import 'users_controller.dart';
 
@@ -27,6 +28,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   final TextEditingController _username = TextEditingController();
   final TextEditingController _email = TextEditingController();
   final TextEditingController _password = TextEditingController();
+  final TextEditingController _rank = TextEditingController(text: '0');
 
   bool get _editing => widget.userId != null;
 
@@ -36,6 +38,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   bool _submitting = false;
   Object? _error;
   String? _groupId;
+  String? _unitId;
+  final Set<String> _extraGroupIds = <String>{};
   bool _isActive = true;
 
   @override
@@ -50,6 +54,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     _username.dispose();
     _email.dispose();
     _password.dispose();
+    _rank.dispose();
     super.dispose();
   }
 
@@ -67,6 +72,11 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         _username.text = user.username;
         _email.text = user.email;
         _groupId = user.groupId;
+        _unitId = user.unitId;
+        _extraGroupIds
+          ..clear()
+          ..addAll(user.extraGroups.map((GroupRef g) => g.id));
+        _rank.text = '${user.groupRank}';
         _isActive = user.isActive;
         _loading = false;
       });
@@ -94,6 +104,14 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     });
     final repository = ref.read(usersRepositoryProvider);
     final isMe = _editing && ref.read(meProvider).valueOrNull?.userId == widget.userId;
+    // The unit is only sent when the picker could show it: without the list of units (no permission to read them)
+    // the unit of the user stays as it is.
+    final units = ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
+    final canPickUnit = units.isNotEmpty && (_unitId == null || units.any((Unit u) => u.id == _unitId));
+    // The extra groups are only sent when the picker could show all of them (the groups may not be readable).
+    final groups = ref.read(groupsProvider).valueOrNull ?? const <Group>[];
+    final canPickExtra = groups.length > 1 && _extraGroupIds.every((String id) => groups.any((Group g) => g.id == id));
+    final extra = _extraGroupIds.where((String id) => id != _groupId).toList();
     try {
       if (_editing) {
         await repository.update(
@@ -101,6 +119,10 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           name: _name.text.trim(),
           email: _email.text.trim(),
           groupId: _groupId,
+          groupRank: int.tryParse(_rank.text.trim()),
+          unitId: _unitId,
+          includeUnit: canPickUnit,
+          extraGroupIds: canPickExtra ? extra : null,
           // Nobody can deactivate their own account, so the status is not sent for them.
           isActive: isMe ? null : _isActive,
         );
@@ -112,6 +134,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           password: _password.text,
           isActive: _isActive,
           groupId: _groupId,
+          groupRank: int.tryParse(_rank.text.trim()),
+          unitId: canPickUnit ? _unitId : null,
+          extraGroupIds: canPickExtra ? extra : null,
         );
       }
       if (!mounted) return;
@@ -146,6 +171,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     final groups = ref.watch(groupsProvider).valueOrNull ?? const <Group>[];
     final canReadGroups = ref.watch(canReadGroupsProvider);
     final selectable = groups.any((Group g) => g.id == _groupId) ? _groupId : null;
+    final units = ref.watch(unitsProvider).valueOrNull ?? const <Unit>[];
+    final selectableUnit = units.any((Unit u) => u.id == _unitId) ? _unitId : null;
     final isMe = _editing && ref.watch(meProvider).valueOrNull?.userId == widget.userId;
 
     return Scaffold(
@@ -224,6 +251,60 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         onChanged: (String? value) => setState(() => _groupId = value),
                       ),
                     ],
+                    if (canReadGroups && groups.length > 1) ...<Widget>[
+                      const SizedBox(height: 16),
+                      Text(s.t('users.extraGroups'), style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 4),
+                      Text(s.t('users.extraGroupsHelp'), style: Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: <Widget>[
+                          for (final group in groups)
+                            if (group.id != _groupId)
+                              FilterChip(
+                                label: Text(group.name),
+                                selected: _extraGroupIds.contains(group.id),
+                                onSelected: (bool on) => setState(() {
+                                  if (on) {
+                                    _extraGroupIds.add(group.id);
+                                  } else {
+                                    _extraGroupIds.remove(group.id);
+                                  }
+                                }),
+                              ),
+                        ],
+                      ),
+                    ],
+                    if (units.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 16),
+                      LabeledDropdown<String?>(
+                        label: s.t('form.unit'),
+                        value: selectableUnit,
+                        items: <DropdownMenuItem<String?>>[
+                          DropdownMenuItem<String?>(value: null, child: Text(s.t('users.noUnit'))),
+                          for (final unit in units)
+                            DropdownMenuItem<String?>(
+                              value: unit.id,
+                              child: Text(unit.label, overflow: TextOverflow.ellipsis),
+                            ),
+                        ],
+                        onChanged: (String? value) => setState(() => _unitId = value),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _rank,
+                      decoration: InputDecoration(labelText: s.t('users.rank'), helperText: s.t('users.rankHelp'), helperMaxLines: 3),
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      forceErrorText: s.fieldError(_error, 'group_rank'),
+                      validator: (String? value) {
+                        final rank = int.tryParse((value ?? '').trim());
+                        return rank == null || rank < 0 || rank > 1000 ? s.t('users.rankInvalid') : null;
+                      },
+                    ),
                     if (!isMe) ...<Widget>[
                       const SizedBox(height: 8),
                       SwitchListTile(

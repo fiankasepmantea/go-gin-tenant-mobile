@@ -51,6 +51,19 @@ asks the server instead of guessing: `canReadGroupsProvider` is false after such
 While the list loads, or when it fails for another reason (no connection), the app assumes access. The server stays the
 only authority: this only keeps the screens honest. See the backend `docs/rbac.md`.
 
+## Which users a person sees
+
+The API decides, and the app only shows what it gets. Every user in `GET /users` carries `group_name`, so a row reads
+`username · group` without loading the groups (a user who may not read groups still sees the name). Each group has a
+`user_visibility`: `tenant` (members see every user of the tenant, the default) or `group` (members see only the users
+of their own group). Users of another tenant are never returned, whatever the setting. The group form has a selector
+for it. A user who sees only their group also cannot add users to another group, and the API answers `403` or `404`
+where the app would offer it: the screens do not hide those actions. Inside a `group` group a user also has a level
+(`group_rank`, 0-1000, a field in the user form): a user sees the users of the group of lower or equal level, so a manager
+sees the staff and the staff does not see the manager. The API enforces it; the list simply comes back shorter. See the backend `docs/users-api.md`.
+
+For an organisation with a tree of units (Mabes, Polda, Polres, Polsek) a user has a unit (`unit_id`, `unit_code`, `unit_name`) and a group can have the visibility `unit`: its members see their own unit and every unit below it. The user form shows a unit picker when `GET /units` is allowed (administrators; for anyone else the list is empty and the picker is hidden, and the unit is sent only when the picker could show it). The units themselves are managed in the web console. A person with two roles has extra groups (`extra_groups` on the user, chips in the user form): permissions add up and the widest visibility wins; the chips are sent only when the form could show every extra group the user has (needs backend migration 000017). Needs the backend migration 000016.
+
 ## Updates
 
 `GET /public/app-versions/check` runs once at start. `force_update` shows a screen that blocks the app and opens the

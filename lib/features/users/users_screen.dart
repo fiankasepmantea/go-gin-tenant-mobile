@@ -209,12 +209,15 @@ class _UserTile extends StatelessWidget {
     final initial = user.displayName.isEmpty ? '?' : user.displayName.substring(0, 1).toUpperCase();
     // A user with a group whose name is not known (the viewer may not read groups) shows no group at all: saying
     // "No group" there would be wrong.
-    final groupLabel = user.groupId == null ? s.t('users.noGroup') : groupName;
+    final groupLabel = user.groupId == null ? s.t('users.noGroup') : (user.groupName ?? groupName);
     final subtitle = <String>[
       user.username,
       if (groupLabel != null) groupLabel,
+      for (final extra in user.extraGroups) '+ ${extra.name}',
+      if (user.groupRank > 0) '${s.t('users.rankShort')} ${user.groupRank}',
+      if (user.unitName != null) user.unitName!,
       if (!user.isActive) s.t('users.inactive'),
-    ].join('  •  ');
+    ].join('  ·  ');
     return ListTile(
       onTap: onEdit,
       leading: CircleAvatar(
