@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../core/i18n/app_strings.dart';
+import '../../core/ui/user_avatar.dart';
 import '../../core/ui/widgets.dart';
 import '../groups/group.dart';
+import 'profile_card.dart';
 import 'user.dart';
 import 'users_controller.dart';
 
@@ -126,9 +128,15 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           separatorBuilder: (BuildContext context, int index) => const Divider(height: 1),
           itemBuilder: (BuildContext context, int index) {
             if (index == 0) {
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: Text(s.t('users.count', <String, Object>{'n': state.total})),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const ProfileCard(compact: true),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Text(s.t('users.count', <String, Object>{'n': state.total})),
+                  ),
+                ],
               );
             }
             final position = index - 1;
@@ -152,6 +160,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               groupName: user.groupId == null ? null : groupNames[user.groupId],
               isMe: user.id == myId,
               onEdit: () => context.push('/users/edit/${user.id}'),
+              onHistory: () => context.push('/users/history/${user.id}'),
               onToggleActive: () => _toggleActive(user),
               onDelete: () => _delete(user),
             );
@@ -191,6 +200,7 @@ class _UserTile extends StatelessWidget {
     required this.groupName,
     required this.isMe,
     required this.onEdit,
+    required this.onHistory,
     required this.onToggleActive,
     required this.onDelete,
   });
@@ -199,14 +209,13 @@ class _UserTile extends StatelessWidget {
   final String? groupName;
   final bool isMe;
   final VoidCallback onEdit;
+  final VoidCallback onHistory;
   final VoidCallback onToggleActive;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final scheme = Theme.of(context).colorScheme;
-    final initial = user.displayName.isEmpty ? '?' : user.displayName.substring(0, 1).toUpperCase();
     // A user with a group whose name is not known (the viewer may not read groups) shows no group at all: saying
     // "No group" there would be wrong.
     final groupLabel = user.groupId == null ? s.t('users.noGroup') : (user.groupName ?? groupName);
@@ -220,11 +229,7 @@ class _UserTile extends StatelessWidget {
     ].join('  ·  ');
     return ListTile(
       onTap: onEdit,
-      leading: CircleAvatar(
-        backgroundColor: user.isActive ? scheme.primaryContainer : scheme.surfaceContainerHighest,
-        foregroundColor: user.isActive ? scheme.onPrimaryContainer : scheme.outline,
-        child: Text(initial),
-      ),
+      leading: UserAvatar(userId: user.id, name: user.displayName, fileId: user.avatarFileId, active: user.isActive),
       title: Text(isMe ? '${user.displayName} (${s.t('users.you')})' : user.displayName),
       subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: PopupMenuButton<String>(
@@ -233,6 +238,8 @@ class _UserTile extends StatelessWidget {
           switch (value) {
             case 'edit':
               onEdit();
+            case 'history':
+              onHistory();
             case 'toggle':
               onToggleActive();
             case 'delete':
@@ -241,6 +248,7 @@ class _UserTile extends StatelessWidget {
         },
         itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
           PopupMenuItem<String>(value: 'edit', child: Text(s.t('users.edit'))),
+          PopupMenuItem<String>(value: 'history', child: Text(s.t('users.history'))),
           // A user cannot deactivate or delete their own account (the API answers 403).
           if (!isMe)
             PopupMenuItem<String>(
@@ -266,6 +274,7 @@ class _FiltersSheet extends StatefulWidget {
 
 class _FiltersSheetState extends State<_FiltersSheet> {
   late final TextEditingController _username;
+  late final TextEditingController _name;
   String? _groupId;
   bool? _isActive;
 
@@ -273,6 +282,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
   void initState() {
     super.initState();
     _username = TextEditingController(text: widget.initial.username);
+    _name = TextEditingController(text: widget.initial.name);
     final known = widget.groups.any((Group g) => g.id == widget.initial.groupId);
     _groupId = known ? widget.initial.groupId : null;
     _isActive = widget.initial.isActive;
@@ -281,6 +291,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
   @override
   void dispose() {
     _username.dispose();
+    _name.dispose();
     super.dispose();
   }
 
@@ -294,6 +305,12 @@ class _FiltersSheetState extends State<_FiltersSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            TextField(
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(labelText: s.t('users.filterName')),
+            ),
+            const SizedBox(height: 16),
             TextField(
               controller: _username,
               autocorrect: false,
@@ -338,7 +355,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
                 Expanded(
                   child: FilledButton(
                     onPressed: () => Navigator.of(context).pop(
-                      UsersFilters(username: _username.text.trim(), groupId: _groupId, isActive: _isActive),
+                      UsersFilters(username: _username.text.trim(), name: _name.text.trim(), groupId: _groupId, isActive: _isActive),
                     ),
                     child: Text(s.t('users.filterApply')),
                   ),

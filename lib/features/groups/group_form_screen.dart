@@ -23,6 +23,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   final GlobalKey<FormState> _form = GlobalKey<FormState>();
   final TextEditingController _name = TextEditingController();
   final TextEditingController _description = TextEditingController();
+  final TextEditingController _defaultRank = TextEditingController(text: '0');
 
   bool get _editing => widget.groupId != null;
 
@@ -35,6 +36,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   void dispose() {
     _name.dispose();
     _description.dispose();
+    _defaultRank.dispose();
     super.dispose();
   }
 
@@ -56,12 +58,14 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
           name: _name.text.trim(),
           description: _description.text.trim(),
           userVisibility: _visibility,
+          defaultRank: int.tryParse(_defaultRank.text.trim()) ?? 0,
         );
       } else {
         await repository.create(
           name: _name.text.trim(),
           description: _description.text.trim(),
           userVisibility: _visibility,
+          defaultRank: int.tryParse(_defaultRank.text.trim()) ?? 0,
         );
       }
       ref.invalidate(groupsProvider);
@@ -104,6 +108,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
           _name.text = found.name;
           _description.text = found.description;
           _visibility = found.userVisibility;
+          _defaultRank.text = '${found.defaultRank}';
           _filled = true;
           return _buildForm(context, title);
         },
@@ -178,6 +183,22 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
         }),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _defaultRank,
+                      decoration: InputDecoration(
+                        labelText: s.t('groups.defaultRank'),
+                        helperText: s.t('groups.defaultRankHelp'),
+                        helperMaxLines: 4,
+                      ),
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      forceErrorText: s.fieldError(_error, 'default_rank'),
+                      validator: (String? value) {
+                        final rank = int.tryParse((value ?? '').trim());
+                        return rank == null || rank < 0 || rank > 1000 ? s.t('users.rankInvalid') : null;
+                      },
                     ),
                     const SizedBox(height: 24),
                     FilledButton(

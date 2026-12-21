@@ -167,15 +167,7 @@ class UsersController extends Notifier<UsersState> {
       items: <User>[
         for (final item in state.items)
           if (item.id == user.id)
-            User(
-              id: item.id,
-              username: item.username,
-              email: item.email,
-              name: item.name,
-              groupId: item.groupId,
-              isActive: active,
-              level: item.level,
-            )
+            item.withActive(active: active)
           else
             item,
       ],

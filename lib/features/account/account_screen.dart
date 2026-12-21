@@ -7,6 +7,8 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/ui/validators.dart';
 import '../../core/ui/widgets.dart';
 import '../update/update_gate.dart';
+import '../tenant/tenant_logo_card.dart';
+import '../users/profile_card.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -84,6 +86,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: <Widget>[
+            const ProfileCard(),
+            const _ChangePictureButton(),
+            const SizedBox(height: 8),
+            const TenantLogoCard(),
+            const SizedBox(height: 8),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.apartment_outlined),
@@ -178,6 +185,48 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Lets the signed-in user change their own picture. Needs the permission to change users: without it the API says
+/// so and the message is shown.
+class _ChangePictureButton extends ConsumerStatefulWidget {
+  const _ChangePictureButton();
+
+  @override
+  ConsumerState<_ChangePictureButton> createState() => _ChangePictureButtonState();
+}
+
+class _ChangePictureButtonState extends ConsumerState<_ChangePictureButton> {
+  bool _busy = false;
+
+  Future<void> _change() async {
+    final user = ref.read(profileProvider).valueOrNull;
+    if (user == null || _busy) return;
+    final picked = await ref.read(avatarPickerProvider)();
+    if (picked == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(usersRepositoryProvider).setAvatar(user.id, picked.bytes, filename: picked.name);
+      ref.invalidate(profileProvider);
+    } catch (error) {
+      if (mounted) showMessage(context, context.s.errorText(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(profileProvider).valueOrNull == null) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: _busy ? null : _change,
+        icon: const Icon(Icons.photo_camera_outlined),
+        label: Text(context.s.t('avatar.change')),
       ),
     );
   }

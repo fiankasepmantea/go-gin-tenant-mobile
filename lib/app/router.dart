@@ -10,6 +10,7 @@ import '../features/auth/reset_password_screen.dart';
 import '../features/groups/group_form_screen.dart';
 import '../features/groups/groups_screen.dart';
 import '../features/groups/permissions_screen.dart';
+import '../features/users/transfers_screen.dart';
 import '../features/users/user_form_screen.dart';
 import '../features/users/users_screen.dart';
 import 'providers.dart';
@@ -79,6 +80,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (BuildContext context, GoRouterState state) =>
                         UserFormScreen(userId: state.pathParameters['id']),
+                  ),
+                  GoRoute(
+                    path: 'history/:id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (BuildContext context, GoRouterState state) =>
+                        TransfersScreen(userId: state.pathParameters['id']!),
                   ),
                 ],
               ),

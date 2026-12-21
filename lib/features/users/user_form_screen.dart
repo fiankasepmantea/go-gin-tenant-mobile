@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/providers.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/i18n/app_strings.dart';
+import '../../core/media/avatar_picker.dart';
+import '../../core/ui/user_avatar.dart';
 import '../../core/ui/validators.dart';
 import '../../core/ui/widgets.dart';
 import '../groups/group.dart';
@@ -41,6 +43,14 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   String? _unitId;
   final Set<String> _extraGroupIds = <String>{};
   bool _isActive = true;
+  // The level starts with the default of the chosen group; once it was typed by hand, choosing another group no
+  // longer overwrites it.
+  bool _rankTouched = false;
+  // Adding: the level comes from the group; typing one is an explicit exception (the switch).
+  bool _rankManual = false;
+  // A picture chosen while adding: it is sent right after the user was created.
+  PickedImage? _picked;
+  bool _pictureBusy = false;
 
   @override
   void initState() {
@@ -89,6 +99,43 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     }
   }
 
+  /// Chooses a picture. When editing it is saved at once (it is its own request), when adding it waits for Save.
+  Future<void> _choosePicture() async {
+    if (_pictureBusy) return;
+    final picked = await ref.read(avatarPickerProvider)();
+    if (picked == null || !mounted) return;
+    if (!_editing) {
+      setState(() => _picked = picked);
+      return;
+    }
+    await _savePicture(() => ref.read(usersRepositoryProvider).setAvatar(widget.userId!, picked.bytes, filename: picked.name));
+  }
+
+  Future<void> _removePicture() => _savePicture(() => ref.read(usersRepositoryProvider).removeAvatar(widget.userId!));
+
+  Future<void> _savePicture(Future<void> Function() job) async {
+    setState(() => _pictureBusy = true);
+    try {
+      await job();
+      final fresh = await ref.read(usersRepositoryProvider).get(widget.userId!);
+      if (!mounted) return;
+      setState(() => _loaded = fresh);
+      ref.invalidate(profileProvider);
+      await ref.read(usersControllerProvider.notifier).refresh(silent: true);
+    } catch (error) {
+      if (mounted) showMessage(context, context.s.errorText(error));
+    } finally {
+      if (mounted) setState(() => _pictureBusy = false);
+    }
+  }
+
+  /// The level a new member of [groupId] starts with, unless one was typed by hand.
+  void _prefillRank(String? groupId, List<Group> groups) {
+    if (_rankTouched || groupId == _loaded?.groupId) return;
+    final group = groups.where((Group g) => g.id == groupId).firstOrNull;
+    _rank.text = '${group?.defaultRank ?? 0}';
+  }
+
   Future<void> _submit() async {
     if (_submitting) return;
     if (_error != null) {
@@ -98,6 +145,18 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       if (!mounted) return;
     }
     if (!(_form.currentState?.validate() ?? false)) return;
+    // A new user always gets a group: it decides the permissions and the starting level. Without permission to
+    // read groups there is no list to choose from, so the check is skipped there.
+    if (!_editing && _groupId == null && ref.read(canReadGroupsProvider)) {
+      showMessage(context, context.s.t('users.groupRequired'));
+      return;
+    }
+    // The same for the unit when the organisation has units (the API stays tolerant; the form is strict).
+    final unitList = ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
+    if (!_editing && _unitId == null && unitList.isNotEmpty) {
+      showMessage(context, context.s.t('users.unitRequired'));
+      return;
+    }
     setState(() {
       _submitting = true;
       _error = null;
@@ -112,6 +171,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     final groups = ref.read(groupsProvider).valueOrNull ?? const <Group>[];
     final canPickExtra = groups.length > 1 && _extraGroupIds.every((String id) => groups.any((Group g) => g.id == id));
     final extra = _extraGroupIds.where((String id) => id != _groupId).toList();
+    var pictureFailed = false;
     try {
       if (_editing) {
         await repository.update(
@@ -127,22 +187,31 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           isActive: isMe ? null : _isActive,
         );
       } else {
-        await repository.create(
+        final createdId = await repository.create(
           name: _name.text.trim(),
           username: _username.text.trim(),
           email: _email.text.trim(),
           password: _password.text,
           isActive: _isActive,
           groupId: _groupId,
-          groupRank: int.tryParse(_rank.text.trim()),
+          groupRank: _rankManual ? int.tryParse(_rank.text.trim()) : null,
           unitId: canPickUnit ? _unitId : null,
           extraGroupIds: canPickExtra ? extra : null,
         );
+        final picked = _picked;
+        if (picked != null && createdId != null) {
+          // The user exists now: a picture that fails does not undo that. It is said, and can be added by editing.
+          try {
+            await repository.setAvatar(createdId, picked.bytes, filename: picked.name);
+          } catch (_) {
+            pictureFailed = true;
+          }
+        }
       }
       if (!mounted) return;
       await ref.read(usersControllerProvider.notifier).refresh(silent: true);
       if (!mounted) return;
-      showMessage(context, context.s.t('form.saved'));
+      showMessage(context, context.s.t(pictureFailed ? 'avatar.failedAfterCreate' : 'form.saved'));
       context.pop();
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -169,6 +238,10 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     }
 
     final groups = ref.watch(groupsProvider).valueOrNull ?? const <Group>[];
+    // Where each role starts, lowest first (for example "Staff 10 · Head 30"): it shows how the levels are used.
+    final ranked = groups.where((Group g) => g.defaultRank > 0).toList()
+      ..sort((Group a, Group b) => a.defaultRank.compareTo(b.defaultRank));
+    final ladder = ranked.map((Group g) => '${g.name} ${g.defaultRank}').join(' · ');
     final canReadGroups = ref.watch(canReadGroupsProvider);
     final selectable = groups.any((Group g) => g.id == _groupId) ? _groupId : null;
     final units = ref.watch(unitsProvider).valueOrNull ?? const <Unit>[];
@@ -176,7 +249,17 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     final isMe = _editing && ref.watch(meProvider).valueOrNull?.userId == widget.userId;
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: <Widget>[
+          if (_editing)
+            IconButton(
+              tooltip: s.t('users.history'),
+              onPressed: () => context.push('/users/history/${widget.userId}'),
+              icon: const Icon(Icons.history),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -192,6 +275,16 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                       NoticeBanner(text: s.errorText(_error!), isError: true),
                       const SizedBox(height: 16),
                     ],
+                    _PictureRow(
+                      userId: widget.userId ?? '',
+                      name: _name.text,
+                      fileId: _loaded?.avatarFileId,
+                      picked: _picked,
+                      busy: _pictureBusy,
+                      onChoose: _choosePicture,
+                      onRemove: _editing && _loaded?.avatarFileId != null ? _removePicture : null,
+                    ),
+                    const SizedBox(height: 16),
                     TextFormField(
                       controller: _name,
                       decoration: InputDecoration(labelText: s.t('users.name')),
@@ -238,17 +331,22 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                     if (canReadGroups) ...<Widget>[
                       const SizedBox(height: 16),
                       LabeledDropdown<String?>(
-                        label: s.t('form.group'),
+                        label: s.t('users.group'),
                         value: selectable,
+                        hint: _editing ? null : s.t('users.chooseGroup'),
                         items: <DropdownMenuItem<String?>>[
-                          DropdownMenuItem<String?>(value: null, child: Text(s.t('users.noGroup'))),
+                          // Editing may still remove the group; a new user must have one.
+                          if (_editing) DropdownMenuItem<String?>(value: null, child: Text(s.t('users.noGroup'))),
                           for (final group in groups)
                             DropdownMenuItem<String?>(
                               value: group.id,
                               child: Text(group.name, overflow: TextOverflow.ellipsis),
                             ),
                         ],
-                        onChanged: (String? value) => setState(() => _groupId = value),
+                        onChanged: (String? value) => setState(() {
+                          _groupId = value;
+                          _prefillRank(value, groups);
+                        }),
                       ),
                     ],
                     if (canReadGroups && groups.length > 1) ...<Widget>[
@@ -280,10 +378,12 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                     if (units.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 16),
                       LabeledDropdown<String?>(
-                        label: s.t('form.unit'),
+                        label: s.t('users.unit'),
                         value: selectableUnit,
+                        hint: _editing ? null : s.t('users.chooseUnit'),
                         items: <DropdownMenuItem<String?>>[
-                          DropdownMenuItem<String?>(value: null, child: Text(s.t('users.noUnit'))),
+                          // Editing may still remove the unit; a new user must have one.
+                          if (_editing) DropdownMenuItem<String?>(value: null, child: Text(s.t('users.noUnit'))),
                           for (final unit in units)
                             DropdownMenuItem<String?>(
                               value: unit.id,
@@ -294,11 +394,37 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    TextFormField(
+                    if (!_editing && canReadGroups) ...<Widget>[
+                      Text(
+                        (_groupId == null
+                                ? s.t('users.rankPickGroup')
+                                : s.t('users.rankFromGroup', <String, Object>{'n': groups.where((Group g) => g.id == _groupId).firstOrNull?.defaultRank ?? 0})) +
+                            (ladder.isEmpty ? '' : '\n${s.t('users.rankLadder', <String, Object>{'list': ladder})}'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(s.t('users.rankManual')),
+                        value: _rankManual,
+                        onChanged: _groupId == null ? null : (bool v) => setState(() => _rankManual = v),
+                      ),
+                    ],
+                    if (_editing || _rankManual || !canReadGroups) TextFormField(
                       controller: _rank,
-                      decoration: InputDecoration(labelText: s.t('users.rank'), helperText: s.t('users.rankHelp'), helperMaxLines: 3),
+                      enabled: _editing || _groupId != null || !canReadGroups,
+                      decoration: InputDecoration(
+                        labelText: s.t('users.rank'),
+                        helperText: _editing
+                            ? s.t('users.rankHelp')
+                            : (_groupId == null
+                                ? s.t('users.rankPickGroup')
+                                : s.t('users.rankFromGroup', <String, Object>{'n': groups.where((Group g) => g.id == _groupId).firstOrNull?.defaultRank ?? 0})) +
+                            (ladder.isEmpty || _editing ? '' : '\n${s.t('users.rankLadder', <String, Object>{'list': ladder})}'),
+                        helperMaxLines: 3,
+                      ),
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,
+                      onChanged: (String _) => _rankTouched = true,
                       forceErrorText: s.fieldError(_error, 'group_rank'),
                       validator: (String? value) {
                         final rank = int.tryParse((value ?? '').trim());
@@ -328,6 +454,60 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The picture of the user with the buttons to choose or remove it.
+class _PictureRow extends StatelessWidget {
+  const _PictureRow({
+    required this.userId,
+    required this.name,
+    required this.fileId,
+    required this.picked,
+    required this.busy,
+    required this.onChoose,
+    required this.onRemove,
+  });
+
+  final String userId;
+  final String name;
+  final String? fileId;
+  final PickedImage? picked;
+  final bool busy;
+  final VoidCallback onChoose;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final chosen = picked;
+    final has = chosen != null || (fileId != null && fileId!.isNotEmpty);
+    return Row(
+      children: <Widget>[
+        if (chosen != null)
+          CircleAvatar(radius: 36, backgroundImage: MemoryImage(chosen.bytes))
+        else
+          UserAvatar(userId: userId, name: name, fileId: fileId, radius: 36),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: <Widget>[
+              OutlinedButton.icon(
+                onPressed: busy ? null : onChoose,
+                icon: busy
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.photo_outlined),
+                label: Text(has ? s.t('avatar.change') : s.t('avatar.choose')),
+              ),
+              if (onRemove != null)
+                TextButton(onPressed: busy ? null : onRemove, child: Text(s.t('avatar.remove'))),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
@@ -64,6 +65,7 @@ class ApiClient {
     Map<String, dynamic>? query,
     Map<String, String>? headers,
     bool authenticated = true,
+    ResponseType? responseType,
   }) async {
     final normalized = path.startsWith('/') ? path : '/$path';
     try {
@@ -74,6 +76,7 @@ class ApiClient {
         options: Options(
           method: method,
           headers: headers,
+          responseType: responseType,
           extra: <String, dynamic>{_authKey: authenticated},
         ),
       );
@@ -95,6 +98,12 @@ class ApiClient {
     bool authenticated = true,
   }) =>
       request('POST', path, data: data, headers: headers, authenticated: authenticated);
+
+  /// GET of a binary body (a picture). Returns the bytes; an empty list when the answer has no body.
+  Future<Uint8List> getBytes(String path) async {
+    final body = await request('GET', path, responseType: ResponseType.bytes);
+    return body is List<int> ? Uint8List.fromList(body) : Uint8List(0);
+  }
 
   Future<dynamic> patch(String path, {Object? data}) => request('PATCH', path, data: data);
 

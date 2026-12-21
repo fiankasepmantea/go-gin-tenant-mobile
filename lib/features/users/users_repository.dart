@@ -1,5 +1,10 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart' show FormData, MultipartFile;
+
 import '../../core/api/api_client.dart';
 import '../../core/api/parsing.dart';
+import 'transfer.dart';
 import 'user.dart';
 
 /// docs/users-api.md in the backend.
@@ -28,7 +33,37 @@ class UsersRepository {
     return parseBody<User>(() => User.fromJson(asMap(envelopeData(body))));
   }
 
-  Future<void> create({
+  /// GET /auth/profile: who the signed-in user is (name, group, level, unit, picture). Needs no grant.
+  Future<User> profile() async {
+    final body = await _api.get('/auth/profile');
+    return parseBody<User>(() => User.fromJson(asMap(envelopeData(body))));
+  }
+
+  /// The picture of a user (GET /auth/users/:id/avatar), seen by everybody who can see the user.
+  Future<Uint8List> avatar(String id) => _api.getBytes('/auth/users/$id/avatar');
+
+  /// PUT /users/:id/avatar: the content is an image (PNG, JPEG, GIF or WebP, at most 5 MiB). The old picture goes.
+  Future<void> setAvatar(String id, Uint8List bytes, {String filename = 'avatar.jpg'}) async {
+    await _api.put(
+      '/users/$id/avatar',
+      data: FormData.fromMap(<String, dynamic>{'file': MultipartFile.fromBytes(bytes, filename: filename)}),
+    );
+  }
+
+  Future<void> removeAvatar(String id) async {
+    await _api.delete('/users/$id/avatar');
+  }
+
+  /// GET /users/:id/transfers: the moves of a user between units and groups, newest first.
+  Future<List<Transfer>> transfers(String id) async {
+    final body = await _api.get('/users/$id/transfers');
+    return parseBody<List<Transfer>>(
+      () => <Transfer>[for (final item in asList(envelopeData(body))) Transfer.fromJson(asMap(item))],
+    );
+  }
+
+  /// Creates a user and returns its id (null when the answer has no id).
+  Future<String?> create({
     required String name,
     required String username,
     required String email,
@@ -39,7 +74,7 @@ class UsersRepository {
     String? unitId,
     List<String>? extraGroupIds,
   }) async {
-    await _api.post(
+    final body = await _api.post(
       '/users',
       data: <String, dynamic>{
         'name': name,
@@ -53,6 +88,8 @@ class UsersRepository {
         if (extraGroupIds != null && extraGroupIds.isNotEmpty) 'extra_group_ids': extraGroupIds,
       },
     );
+    final data = body is Map<String, dynamic> ? body['data'] : null;
+    return data is Map<String, dynamic> ? data['user_id'] as String? : null;
   }
 
   /// PATCH /users/:id changes only what is sent. `group_id: ""` removes the user from the group, `unit_id: ""` from the unit.

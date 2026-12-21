@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/ui/validators.dart';
+import '../tenant/tenant_logo.dart';
 import '../../core/ui/widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -103,6 +104,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
+                      // The logo of the tenant used last (the code is not a secret; the logo is public).
+                      if (ref.watch(sessionProvider).tenant.isNotEmpty) ...<Widget>[
+                        Align(alignment: Alignment.centerLeft, child: TenantLogoImage(code: ref.watch(sessionProvider).tenant)),
+                        const SizedBox(height: 8),
+                      ],
                       Text(s.t('login.title'), style: Theme.of(context).textTheme.headlineMedium),
                       const SizedBox(height: 4),
                       Text(s.t('login.subtitle')),
