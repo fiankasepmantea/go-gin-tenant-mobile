@@ -10,6 +10,7 @@ import '../../core/ui/user_avatar.dart';
 import '../../core/ui/validators.dart';
 import '../../core/ui/widgets.dart';
 import '../groups/group.dart';
+import '../positions/position.dart';
 import '../units/unit.dart';
 import 'user.dart';
 import 'users_controller.dart';
@@ -41,6 +42,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   Object? _error;
   String? _groupId;
   String? _unitId;
+  String? _positionId;
   final Set<String> _extraGroupIds = <String>{};
   bool _isActive = true;
   // The level starts with the default of the chosen group; once it was typed by hand, choosing another group no
@@ -83,6 +85,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         _email.text = user.email;
         _groupId = user.groupId;
         _unitId = user.unitId;
+        _positionId = user.positionId;
         _extraGroupIds
           ..clear()
           ..addAll(user.extraGroups.map((GroupRef g) => g.id));
@@ -136,6 +139,13 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     _rank.text = '${group?.defaultRank ?? 0}';
   }
 
+  /// The level of a position: it fills the level field unless one was typed by hand.
+  void _prefillFromPosition(String? positionId, List<Position> positions) {
+    if (_rankTouched) return;
+    final position = positions.where((Position p) => p.id == positionId).firstOrNull;
+    if (position != null) _rank.text = '${position.level}';
+  }
+
   Future<void> _submit() async {
     if (_submitting) return;
     if (_error != null) {
@@ -153,6 +163,11 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     }
     // The same for the unit when the organisation has units (the API stays tolerant; the form is strict).
     final unitList = ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
+    final positionList = ref.read(positionsProvider).valueOrNull ?? const <Position>[];
+    if (!_editing && _positionId == null && positionList.isNotEmpty) {
+      showMessage(context, context.s.t('users.positionRequired'));
+      return;
+    }
     if (!_editing && _unitId == null && unitList.isNotEmpty) {
       showMessage(context, context.s.t('users.unitRequired'));
       return;
@@ -166,6 +181,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     // The unit is only sent when the picker could show it: without the list of units (no permission to read them)
     // the unit of the user stays as it is.
     final units = ref.read(unitsProvider).valueOrNull ?? const <Unit>[];
+    final positions = ref.read(positionsProvider).valueOrNull ?? const <Position>[];
+    final canPickPosition = positions.isNotEmpty && (_positionId == null || positions.any((Position p) => p.id == _positionId));
     final canPickUnit = units.isNotEmpty && (_unitId == null || units.any((Unit u) => u.id == _unitId));
     // The extra groups are only sent when the picker could show all of them (the groups may not be readable).
     final groups = ref.read(groupsProvider).valueOrNull ?? const <Group>[];
@@ -179,9 +196,12 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           name: _name.text.trim(),
           email: _email.text.trim(),
           groupId: _groupId,
-          groupRank: int.tryParse(_rank.text.trim()),
+          // The level goes with the request only when it differs: a position sets it by itself.
+          groupRank: _rankTouched || int.tryParse(_rank.text.trim()) != _loaded?.groupRank ? int.tryParse(_rank.text.trim()) : null,
           unitId: _unitId,
           includeUnit: canPickUnit,
+          positionId: _positionId,
+          includePosition: canPickPosition,
           extraGroupIds: canPickExtra ? extra : null,
           // Nobody can deactivate their own account, so the status is not sent for them.
           isActive: isMe ? null : _isActive,
@@ -196,6 +216,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           groupId: _groupId,
           groupRank: _rankManual ? int.tryParse(_rank.text.trim()) : null,
           unitId: canPickUnit ? _unitId : null,
+          positionId: canPickPosition ? _positionId : null,
           extraGroupIds: canPickExtra ? extra : null,
         );
         final picked = _picked;
@@ -245,6 +266,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     final canReadGroups = ref.watch(canReadGroupsProvider);
     final selectable = groups.any((Group g) => g.id == _groupId) ? _groupId : null;
     final units = ref.watch(unitsProvider).valueOrNull ?? const <Unit>[];
+    final positionList = ref.watch(positionsProvider).valueOrNull ?? const <Position>[];
+    final selectablePosition = positionList.any((Position p) => p.id == _positionId) ? _positionId : null;
+    final chosenPosition = positionList.where((Position p) => p.id == selectablePosition).firstOrNull;
     final selectableUnit = units.any((Unit u) => u.id == _unitId) ? _unitId : null;
     final isMe = _editing && ref.watch(meProvider).valueOrNull?.userId == widget.userId;
 
@@ -393,10 +417,32 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         onChanged: (String? value) => setState(() => _unitId = value),
                       ),
                     ],
+                    if (positionList.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 16),
+                      LabeledDropdown<String?>(
+                        label: s.t('users.position'),
+                        value: selectablePosition,
+                        hint: _editing ? null : s.t('users.choosePosition'),
+                        items: <DropdownMenuItem<String?>>[
+                          if (_editing) DropdownMenuItem<String?>(value: null, child: Text(s.t('users.noPosition'))),
+                          for (final position in positionList)
+                            DropdownMenuItem<String?>(
+                              value: position.id,
+                              child: Text(position.label, overflow: TextOverflow.ellipsis),
+                            ),
+                        ],
+                        onChanged: (String? value) => setState(() {
+                          _positionId = value;
+                          _prefillFromPosition(value, positionList);
+                        }),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     if (!_editing && canReadGroups) ...<Widget>[
                       Text(
-                        (_groupId == null
+                        chosenPosition != null
+                            ? s.t('users.rankFromPosition', <String, Object>{'n': chosenPosition.level})
+                            : (_groupId == null
                                 ? s.t('users.rankPickGroup')
                                 : s.t('users.rankFromGroup', <String, Object>{'n': groups.where((Group g) => g.id == _groupId).firstOrNull?.defaultRank ?? 0})) +
                             (ladder.isEmpty ? '' : '\n${s.t('users.rankLadder', <String, Object>{'list': ladder})}'),

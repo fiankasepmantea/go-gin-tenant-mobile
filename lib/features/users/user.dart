@@ -25,6 +25,8 @@ class User {
     this.unitId,
     this.unitCode,
     this.unitName,
+    this.positionId,
+    this.positionName,
     this.avatarFileId,
     this.extraGroups = const <GroupRef>[],
   });
@@ -43,6 +45,8 @@ class User {
       unitId: json['unit_id'] as String?,
       unitCode: json['unit_code'] as String?,
       unitName: json['unit_name'] as String?,
+      positionId: json['position_id'] as String?,
+      positionName: json['position_name'] as String?,
       avatarFileId: json['avatar_file_id'] as String?,
       extraGroups: <GroupRef>[
         for (final Object? item in (json['extra_groups'] as List<dynamic>?) ?? const <dynamic>[])
@@ -74,6 +78,10 @@ class User {
   final String? unitCode;
   final String? unitName;
 
+  /// The job of the user (null: none) and its name; the level [groupRank] follows it unless set by hand.
+  final String? positionId;
+  final String? positionName;
+
   /// The file id of the picture (null: none). It changes with every new picture, so it is also the cache key.
   final String? avatarFileId;
 
@@ -92,6 +100,8 @@ class User {
       unitId: unitId,
       unitCode: unitCode,
       unitName: unitName,
+      positionId: positionId,
+      positionName: positionName,
       avatarFileId: avatarFileId,
       extraGroups: extraGroups,
     );

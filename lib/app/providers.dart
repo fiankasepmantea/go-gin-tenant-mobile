@@ -15,6 +15,8 @@ import '../features/groups/groups_repository.dart';
 import '../features/tenant/tenant_info.dart';
 import '../features/tenant/tenant_repository.dart';
 import '../features/update/app_version_repository.dart';
+import '../features/positions/position.dart';
+import '../features/positions/positions_repository.dart';
 import '../features/units/unit.dart';
 import '../features/units/units_repository.dart';
 import '../features/update/update_info.dart';
@@ -151,6 +153,21 @@ final FutureProvider<List<Unit>> unitsProvider = FutureProvider<List<Unit>>((Ref
     return await ref.watch(unitsRepositoryProvider).list();
   } on ApiException catch (error) {
     if (error.status == 403) return const <Unit>[];
+    rethrow;
+  }
+});
+
+final Provider<PositionsRepository> positionsRepositoryProvider =
+    Provider<PositionsRepository>((Ref ref) => PositionsRepository(ref.watch(apiClientProvider)));
+
+/// The positions of the tenant, for the position picker of the user form. For someone who may not read them the
+/// request fails (403) and the picker is not shown.
+final FutureProvider<List<Position>> positionsProvider = FutureProvider<List<Position>>((Ref ref) async {
+  if (!ref.watch(signedInProvider)) return const <Position>[];
+  try {
+    return await ref.watch(positionsRepositoryProvider).list();
+  } on ApiException catch (error) {
+    if (error.status == 403) return const <Position>[];
     rethrow;
   }
 });
