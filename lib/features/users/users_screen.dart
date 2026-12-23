@@ -97,7 +97,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     final s = context.s;
     final state = ref.watch(usersControllerProvider);
     final myId = ref.watch(meProvider).valueOrNull?.userId;
-    final perms = ref.watch(permissionsProvider).valueOrNull ?? const MyPermissions.all();
+    final perms = ref.watch(permissionsProvider).valueOrNull ?? const MyPermissions(<String>{});
     final groups = ref.watch(groupsProvider).valueOrNull ?? const <Group>[];
     final groupNames = <String, String>{for (final g in groups) g.id: g.name};
     final controller = ref.read(usersControllerProvider.notifier);

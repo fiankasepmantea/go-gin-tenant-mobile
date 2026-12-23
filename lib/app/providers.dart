@@ -110,13 +110,14 @@ final FutureProvider<User?> profileProvider = FutureProvider<User?>((Ref ref) as
 });
 
 /// What the signed-in user may do (GET /auth/permissions). The screens hide the buttons the user has no grant for.
-/// When the list cannot be read, everything is shown: the API still refuses what is not allowed.
+/// While it loads, and when it cannot be read, nothing is granted (the buttons wait for it).
 final FutureProvider<MyPermissions> permissionsProvider = FutureProvider<MyPermissions>((Ref ref) async {
-  if (!ref.watch(signedInProvider)) return const MyPermissions.all();
+  if (!ref.watch(signedInProvider)) return const MyPermissions(<String>{});
   try {
     return await ref.watch(usersRepositoryProvider).permissions();
   } on ApiException {
-    return const MyPermissions.all();
+    // Without the list nothing is granted: a button must never show up because a lookup failed.
+    return const MyPermissions(<String>{});
   }
 });
 

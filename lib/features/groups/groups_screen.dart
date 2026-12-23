@@ -55,7 +55,7 @@ class GroupsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s;
     final groups = ref.watch(groupsProvider);
-    final perms = ref.watch(permissionsProvider).valueOrNull ?? const MyPermissions.all();
+    final perms = ref.watch(permissionsProvider).valueOrNull ?? const MyPermissions(<String>{});
 
     final Widget body = groups.when(
       loading: () => const Center(child: CircularProgressIndicator()),

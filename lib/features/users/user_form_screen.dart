@@ -190,7 +190,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     final canPickUnit = units.isNotEmpty && (_unitId == null || units.any((Unit u) => u.id == _unitId));
     // The extra groups are only sent when the picker could show all of them (the groups may not be readable).
     final groups = ref.read(groupsProvider).valueOrNull ?? const <Group>[];
-    final canPickExtra = groups.length > 1 && _extraGroupIds.every((String id) => groups.any((Group g) => g.id == id));
+    final canExtra = ref.read(permissionsProvider).valueOrNull?.can('GET', 'rbac/endpoints') ?? false;
+    final canPickExtra = canExtra && groups.length > 1 && _extraGroupIds.every((String id) => groups.any((Group g) => g.id == id));
     // With the switch off no extra group is sent; editing sends an empty list, which removes the old ones.
     final extra = _extraOn ? _extraGroupIds.where((String id) => id != _groupId).toList() : <String>[];
     var pictureFailed = false;
@@ -269,6 +270,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       ..sort((Group a, Group b) => a.defaultRank.compareTo(b.defaultRank));
     final ladder = ranked.map((Group g) => '${g.name} ${g.defaultRank}').join(' · ');
     final canReadGroups = ref.watch(canReadGroupsProvider);
+    // More groups mean more permissions: only the users who decide permissions hand them out.
+    final canExtra = ref.watch(permissionsProvider).valueOrNull?.can('GET', 'rbac/endpoints') ?? false;
     final selectable = groups.any((Group g) => g.id == _groupId) ? _groupId : null;
     final units = ref.watch(unitsProvider).valueOrNull ?? const <Unit>[];
     final positionList = ref.watch(positionsProvider).valueOrNull ?? const <Position>[];
@@ -378,7 +381,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         }),
                       ),
                     ],
-                    if (canReadGroups && groups.length > 1) ...<Widget>[
+                    if (canExtra && canReadGroups && groups.length > 1) ...<Widget>[
                       const SizedBox(height: 16),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
