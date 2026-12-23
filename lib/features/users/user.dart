@@ -29,6 +29,7 @@ class User {
     this.positionName,
     this.avatarFileId,
     this.extraGroups = const <GroupRef>[],
+    this.canManage = true,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -48,6 +49,7 @@ class User {
       positionId: json['position_id'] as String?,
       positionName: json['position_name'] as String?,
       avatarFileId: json['avatar_file_id'] as String?,
+      canManage: (json['can_manage'] as bool?) ?? true,
       extraGroups: <GroupRef>[
         for (final Object? item in (json['extra_groups'] as List<dynamic>?) ?? const <dynamic>[])
           GroupRef.fromJson(item! as Map<String, dynamic>),
@@ -69,6 +71,10 @@ class User {
   /// The level in the group, 0-1000. In a group whose members see only their own group, a user sees the users
   /// of lower or equal level, so a manager sees the staff and the staff does not see the manager.
   final int groupRank;
+
+  /// Whether the viewer may change this user (edit, deactivate, delete, history). The API says false for peers
+  /// and for users above the viewer; it is true when the API does not send the field.
+  final bool canManage;
 
   /// More groups of a person with two roles ([groupId] is the primary group). Their permissions add up.
   final List<GroupRef> extraGroups;
@@ -104,6 +110,7 @@ class User {
       positionName: positionName,
       avatarFileId: avatarFileId,
       extraGroups: extraGroups,
+      canManage: canManage,
     );
   }
 

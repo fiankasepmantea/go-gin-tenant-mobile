@@ -20,6 +20,7 @@ import '../features/positions/positions_repository.dart';
 import '../features/units/unit.dart';
 import '../features/units/units_repository.dart';
 import '../features/update/update_info.dart';
+import '../features/users/my_permissions.dart';
 import '../features/users/user.dart';
 import '../features/users/users_repository.dart';
 import 'core_providers.dart';
@@ -105,6 +106,17 @@ final FutureProvider<User?> profileProvider = FutureProvider<User?>((Ref ref) as
     return await ref.watch(usersRepositoryProvider).profile();
   } on ApiException {
     return null;
+  }
+});
+
+/// What the signed-in user may do (GET /auth/permissions). The screens hide the buttons the user has no grant for.
+/// When the list cannot be read, everything is shown: the API still refuses what is not allowed.
+final FutureProvider<MyPermissions> permissionsProvider = FutureProvider<MyPermissions>((Ref ref) async {
+  if (!ref.watch(signedInProvider)) return const MyPermissions.all();
+  try {
+    return await ref.watch(usersRepositoryProvider).permissions();
+  } on ApiException {
+    return const MyPermissions.all();
   }
 });
 

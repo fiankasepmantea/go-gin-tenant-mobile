@@ -7,6 +7,7 @@ import '../../core/i18n/app_strings.dart';
 import '../../core/ui/user_avatar.dart';
 import '../../core/ui/widgets.dart';
 import '../groups/group.dart';
+import 'my_permissions.dart';
 import 'profile_card.dart';
 import 'user.dart';
 import 'users_controller.dart';
@@ -96,6 +97,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     final s = context.s;
     final state = ref.watch(usersControllerProvider);
     final myId = ref.watch(meProvider).valueOrNull?.userId;
+    final perms = ref.watch(permissionsProvider).valueOrNull ?? const MyPermissions.all();
     final groups = ref.watch(groupsProvider).valueOrNull ?? const <Group>[];
     final groupNames = <String, String>{for (final g in groups) g.id: g.name};
     final controller = ref.read(usersControllerProvider.notifier);
@@ -159,6 +161,11 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               user: user,
               groupName: user.groupId == null ? null : groupNames[user.groupId],
               isMe: user.id == myId,
+              // A user the viewer may not manage (a peer, or above) is shown, never changed.
+              canEdit: user.canManage && perms.can('PATCH', 'users/:id'),
+              canHistory: user.canManage && perms.can('GET', 'users/:id/transfers'),
+              canToggle: user.canManage && perms.can('PATCH', 'users/:id'),
+              canDelete: user.canManage && perms.can('DELETE', 'users/:id'),
               onEdit: () => context.push('/users/edit/${user.id}'),
               onHistory: () => context.push('/users/history/${user.id}'),
               onToggleActive: () => _toggleActive(user),
@@ -185,11 +192,13 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
         ],
       ),
       body: body,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/users/new'),
-        icon: const Icon(Icons.person_add_alt_1),
-        label: Text(s.t('users.add')),
-      ),
+      floatingActionButton: perms.can('POST', 'users')
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/users/new'),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: Text(s.t('users.add')),
+            )
+          : null,
     );
   }
 }
@@ -199,6 +208,10 @@ class _UserTile extends StatelessWidget {
     required this.user,
     required this.groupName,
     required this.isMe,
+    required this.canEdit,
+    required this.canHistory,
+    required this.canToggle,
+    required this.canDelete,
     required this.onEdit,
     required this.onHistory,
     required this.onToggleActive,
@@ -208,6 +221,10 @@ class _UserTile extends StatelessWidget {
   final User user;
   final String? groupName;
   final bool isMe;
+  final bool canEdit;
+  final bool canHistory;
+  final bool canToggle;
+  final bool canDelete;
   final VoidCallback onEdit;
   final VoidCallback onHistory;
   final VoidCallback onToggleActive;
@@ -227,13 +244,17 @@ class _UserTile extends StatelessWidget {
       if (user.groupRank > 0) '${s.t('users.rankShort')} ${user.groupRank}',
       if (user.unitName != null) user.unitName!,
       if (!user.isActive) s.t('users.inactive'),
+      if (!user.canManage) s.t('users.viewOnly'),
     ].join('  ·  ');
+    final hasActions = canEdit || canHistory || (!isMe && (canToggle || canDelete));
     return ListTile(
-      onTap: onEdit,
+      onTap: canEdit ? onEdit : null,
       leading: UserAvatar(userId: user.id, name: user.displayName, fileId: user.avatarFileId, active: user.isActive),
       title: Text(isMe ? '${user.displayName} (${s.t('users.you')})' : user.displayName),
       subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: PopupMenuButton<String>(
+      trailing: !hasActions
+          ? null
+          : PopupMenuButton<String>(
         tooltip: s.t('users.actions'),
         onSelected: (String value) {
           switch (value) {
@@ -248,15 +269,15 @@ class _UserTile extends StatelessWidget {
           }
         },
         itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-          PopupMenuItem<String>(value: 'edit', child: Text(s.t('users.edit'))),
-          PopupMenuItem<String>(value: 'history', child: Text(s.t('users.history'))),
+          if (canEdit) PopupMenuItem<String>(value: 'edit', child: Text(s.t('users.edit'))),
+          if (canHistory) PopupMenuItem<String>(value: 'history', child: Text(s.t('users.history'))),
           // A user cannot deactivate or delete their own account (the API answers 403).
-          if (!isMe)
+          if (!isMe && canToggle)
             PopupMenuItem<String>(
               value: 'toggle',
               child: Text(user.isActive ? s.t('users.deactivate') : s.t('users.activate')),
             ),
-          if (!isMe) PopupMenuItem<String>(value: 'delete', child: Text(s.t('users.delete'))),
+          if (!isMe && canDelete) PopupMenuItem<String>(value: 'delete', child: Text(s.t('users.delete'))),
         ],
       ),
     );

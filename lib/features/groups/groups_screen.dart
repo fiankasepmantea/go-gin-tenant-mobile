@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../core/api/api_exception.dart';
 import '../../core/i18n/app_strings.dart';
 import '../../core/ui/widgets.dart';
+import '../users/my_permissions.dart';
 import 'group.dart';
 
 class GroupsScreen extends ConsumerWidget {
@@ -54,6 +55,7 @@ class GroupsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s;
     final groups = ref.watch(groupsProvider);
+    final perms = ref.watch(permissionsProvider).valueOrNull ?? const MyPermissions.all();
 
     final Widget body = groups.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -84,14 +86,19 @@ class GroupsScreen extends ConsumerWidget {
                 );
               }
               final group = items[index - 1];
+              final canPermissions = group.canManage && perms.can('GET', 'groups/:id/permissions');
+              final canEdit = group.canManage && perms.can('PATCH', 'groups/:id');
+              final canDelete = group.canManage && perms.can('DELETE', 'groups/:id');
               return ListTile(
-                onTap: () => context.push('/groups/${group.id}/permissions'),
+                onTap: canPermissions ? () => context.push('/groups/${group.id}/permissions') : null,
                 leading: const CircleAvatar(child: Icon(Icons.group_outlined)),
                 title: Text(group.name),
                 subtitle: group.description.isEmpty
                     ? null
                     : Text(group.description, maxLines: 2, overflow: TextOverflow.ellipsis),
-                trailing: PopupMenuButton<String>(
+                trailing: !(canPermissions || canEdit || canDelete)
+                    ? null
+                    : PopupMenuButton<String>(
                   tooltip: s.t('groups.actions'),
                   onSelected: (String value) {
                     switch (value) {
@@ -104,9 +111,9 @@ class GroupsScreen extends ConsumerWidget {
                     }
                   },
                   itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                    PopupMenuItem<String>(value: 'permissions', child: Text(s.t('groups.permissions'))),
-                    PopupMenuItem<String>(value: 'edit', child: Text(s.t('groups.edit'))),
-                    PopupMenuItem<String>(value: 'delete', child: Text(s.t('groups.delete'))),
+                    if (canPermissions) PopupMenuItem<String>(value: 'permissions', child: Text(s.t('groups.permissions'))),
+                    if (canEdit) PopupMenuItem<String>(value: 'edit', child: Text(s.t('groups.edit'))),
+                    if (canDelete) PopupMenuItem<String>(value: 'delete', child: Text(s.t('groups.delete'))),
                   ],
                 ),
               );
@@ -119,11 +126,13 @@ class GroupsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('groups.title'))),
       body: body,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/groups/new'),
-        icon: const Icon(Icons.add),
-        label: Text(s.t('groups.add')),
-      ),
+      floatingActionButton: perms.can('POST', 'groups')
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/groups/new'),
+              icon: const Icon(Icons.add),
+              label: Text(s.t('groups.add')),
+            )
+          : null,
     );
   }
 }

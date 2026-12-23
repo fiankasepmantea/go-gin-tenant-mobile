@@ -152,6 +152,7 @@ const Map<String, String> stringsId = <String, String>{
   'users.rankManual': 'Atur level manual (pengecualian)',
   'users.noUnit': 'Tanpa satuan',
   'users.extraGroups': 'Grup tambahan (rangkap position)',
+  'users.viewOnly': 'Hanya lihat',
   'users.extraGroupsHelp': 'Izin semua grup digabung. Jangkauan lihat yang paling luas yang berlaku. Grup di atas tetap menentukan level.',
   'groups.visibilityUnit': 'Satuan sendiri dan satuan di bawahnya',
   'groups.visibilityUnitHelp':

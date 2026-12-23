@@ -152,6 +152,7 @@ const Map<String, String> stringsEn = <String, String>{
   'users.rankManual': 'Set the level by hand (exception)',
   'users.noUnit': 'No unit',
   'users.extraGroups': 'Extra groups (two roles)',
+  'users.viewOnly': 'View only',
   'users.extraGroupsHelp': 'The permissions of all groups add up. The widest visibility wins. The group above still decides the level.',
   'groups.visibilityUnit': 'Own unit and the units below',
   'groups.visibilityUnitHelp':

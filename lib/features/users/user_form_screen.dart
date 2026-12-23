@@ -50,6 +50,9 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   bool _rankTouched = false;
   // Adding: the level comes from the group; typing one is an explicit exception (the switch).
   bool _rankManual = false;
+
+  /// The switch of the extra groups: off hides the list and sends no extra group.
+  bool _extraOn = false;
   // A picture chosen while adding: it is sent right after the user was created.
   PickedImage? _picked;
   bool _pictureBusy = false;
@@ -89,6 +92,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         _extraGroupIds
           ..clear()
           ..addAll(user.extraGroups.map((GroupRef g) => g.id));
+        _extraOn = user.extraGroups.isNotEmpty;
         _rank.text = '${user.groupRank}';
         _isActive = user.isActive;
         _loading = false;
@@ -187,7 +191,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     // The extra groups are only sent when the picker could show all of them (the groups may not be readable).
     final groups = ref.read(groupsProvider).valueOrNull ?? const <Group>[];
     final canPickExtra = groups.length > 1 && _extraGroupIds.every((String id) => groups.any((Group g) => g.id == id));
-    final extra = _extraGroupIds.where((String id) => id != _groupId).toList();
+    // With the switch off no extra group is sent; editing sends an empty list, which removes the old ones.
+    final extra = _extraOn ? _extraGroupIds.where((String id) => id != _groupId).toList() : <String>[];
     var pictureFailed = false;
     try {
       if (_editing) {
@@ -375,11 +380,14 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                     ],
                     if (canReadGroups && groups.length > 1) ...<Widget>[
                       const SizedBox(height: 16),
-                      Text(s.t('users.extraGroups'), style: Theme.of(context).textTheme.titleSmall),
-                      const SizedBox(height: 4),
-                      Text(s.t('users.extraGroupsHelp'), style: Theme.of(context).textTheme.bodySmall),
-                      const SizedBox(height: 8),
-                      Wrap(
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(s.t('users.extraGroups')),
+                        subtitle: Text(s.t('users.extraGroupsHelp')),
+                        value: _extraOn,
+                        onChanged: (bool v) => setState(() => _extraOn = v),
+                      ),
+                      if (_extraOn) Wrap(
                         spacing: 8,
                         runSpacing: 4,
                         children: <Widget>[

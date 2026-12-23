@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show FormData, MultipartFile;
 
 import '../../core/api/api_client.dart';
 import '../../core/api/parsing.dart';
+import 'my_permissions.dart';
 import 'transfer.dart';
 import 'user.dart';
 
@@ -37,6 +38,17 @@ class UsersRepository {
   Future<User> profile() async {
     final body = await _api.get('/auth/profile');
     return parseBody<User>(() => User.fromJson(asMap(envelopeData(body))));
+  }
+
+  /// GET /auth/permissions: the endpoints the signed-in user may call, as "METHOD /api/v1/path". Needs no grant.
+  Future<MyPermissions> permissions() async {
+    final body = await _api.get('/auth/permissions');
+    return parseBody<MyPermissions>(() {
+      final data = asMap(envelopeData(body));
+      return MyPermissions(<String>{
+        for (final Object? item in (data['permissions'] as List<dynamic>?) ?? const <dynamic>[]) item! as String,
+      });
+    });
   }
 
   /// The picture of a user (GET /auth/users/:id/avatar), seen by everybody who can see the user.
