@@ -82,6 +82,8 @@ const Map<String, String> stringsEn = <String, String>{
   'transfers.group': 'Group',
   'groups.defaultRank': 'Default level of new members (0-1000)',
   'groups.defaultRankHelp': 'The level a new user of this group gets automatically. It only orders people, it is not a head count: for example 10 staff, 30 head of office, 50 regional head. An administrator can change it per user.',
+  'groups.level': 'Level {n}',
+  'groups.levelLadder': 'Levels in use, highest first: {list}. A group you manage must be below your own level.',
   'users.email': 'Email',
   'users.actions': 'Actions',
   'users.activate': 'Activate',

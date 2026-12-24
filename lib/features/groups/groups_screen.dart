@@ -60,7 +60,9 @@ class GroupsScreen extends ConsumerWidget {
     final Widget body = groups.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (Object error, StackTrace stack) => ErrorView(error: error, onRetry: () => ref.invalidate(groupsProvider)),
-      data: (List<Group> items) {
+      data: (List<Group> unsorted) {
+        // Highest level first, so the ladder of the groups reads from the top.
+        final items = List<Group>.of(unsorted)..sort((Group a, Group b) => b.defaultRank.compareTo(a.defaultRank));
         if (items.isEmpty) {
           return EmptyView(message: s.t('groups.empty'), icon: Icons.group_outlined);
         }
@@ -93,9 +95,15 @@ class GroupsScreen extends ConsumerWidget {
                 onTap: canPermissions ? () => context.push('/groups/${group.id}/permissions') : null,
                 leading: const CircleAvatar(child: Icon(Icons.group_outlined)),
                 title: Text(group.name),
-                subtitle: group.description.isEmpty
-                    ? null
-                    : Text(group.description, maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text(
+                  <String>[
+                    s.t('groups.level', <String, Object>{'n': group.defaultRank}),
+                    if (group.description.isNotEmpty) group.description,
+                  ].join('\n'),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                isThreeLine: group.description.isNotEmpty,
                 trailing: !(canPermissions || canEdit || canDelete)
                     ? null
                     : PopupMenuButton<String>(

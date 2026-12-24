@@ -23,7 +23,7 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   final GlobalKey<FormState> _form = GlobalKey<FormState>();
   final TextEditingController _name = TextEditingController();
   final TextEditingController _description = TextEditingController();
-  final TextEditingController _defaultRank = TextEditingController(text: '0');
+  final TextEditingController _defaultRank = TextEditingController();
 
   bool get _editing => widget.groupId != null;
 
@@ -120,6 +120,12 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
   Widget _buildForm(BuildContext context, String title) {
     final s = context.s;
     final v = Validators(s);
+    final ladderGroups = (ref.watch(groupsProvider).valueOrNull ?? const <Group>[])
+        .where((Group g) => g.defaultRank > 0 && g.id != widget.groupId)
+        .toList()
+      ..sort((Group a, Group b) => b.defaultRank.compareTo(a.defaultRank));
+    final ladder = ladderGroups.map((Group g) => '${g.name} ${g.defaultRank}').join(' · ');
+
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: SafeArea(
@@ -189,8 +195,9 @@ class _GroupFormScreenState extends ConsumerState<GroupFormScreen> {
                       controller: _defaultRank,
                       decoration: InputDecoration(
                         labelText: s.t('groups.defaultRank'),
-                        helperText: s.t('groups.defaultRankHelp'),
-                        helperMaxLines: 4,
+                        helperText: s.t('groups.defaultRankHelp') +
+                            (ladder.isEmpty ? '' : '\n${s.t('groups.levelLadder', <String, Object>{'list': ladder})}'),
+                        helperMaxLines: 8,
                       ),
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.done,

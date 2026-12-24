@@ -82,6 +82,8 @@ const Map<String, String> stringsId = <String, String>{
   'transfers.group': 'Grup',
   'groups.defaultRank': 'Level bawaan anggota baru (0-1000)',
   'groups.defaultRankHelp': 'Level otomatis untuk pengguna baru di grup ini. Hanya urutan, bukan jumlah anggota: misalnya 10 anggota, 30 kepala kantor, 50 kepala wilayah. Admin bisa mengubahnya per pengguna.',
+  'groups.level': 'Level {n}',
+  'groups.levelLadder': 'Level yang sudah dipakai, tertinggi dulu: {list}. Grup yang Anda kelola harus di bawah level Anda sendiri.',
   'users.email': 'Email',
   'users.actions': 'Aksi',
   'users.activate': 'Aktifkan',
