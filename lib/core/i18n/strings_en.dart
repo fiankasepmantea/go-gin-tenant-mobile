@@ -186,6 +186,7 @@ const Map<String, String> stringsEn = <String, String>{
   'error.conflict': 'Already exists (username or email is taken).',
   'error.validation_failed': 'Some fields are not valid.',
   'error.payload_too_large': 'The file is too large.',
+  'error.tenant_suspended': 'The subscription of your organisation has ended. Contact the administrator of your organisation.',
   'error.rate_limited': 'Too many attempts. Try again in {seconds} seconds.',
   'error.service_unavailable': 'The service cannot be reached. Try again shortly.',
   'error.internal_error': 'Something went wrong on the server.',

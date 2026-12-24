@@ -186,6 +186,7 @@ const Map<String, String> stringsId = <String, String>{
   'error.conflict': 'Data sudah ada (username atau email dipakai).',
   'error.validation_failed': 'Ada isian yang belum valid.',
   'error.payload_too_large': 'File terlalu besar.',
+  'error.tenant_suspended': 'Langganan organisasi Anda sudah berakhir. Hubungi administrator organisasi Anda.',
   'error.rate_limited': 'Terlalu banyak percobaan. Coba lagi dalam {seconds} detik.',
   'error.service_unavailable': 'Layanan belum bisa dijangkau. Coba lagi sebentar lagi.',
   'error.internal_error': 'Terjadi kesalahan di server.',
