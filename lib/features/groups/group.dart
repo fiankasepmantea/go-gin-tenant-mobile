@@ -5,6 +5,8 @@ class Group {
     required this.name,
     required this.description,
     this.userVisibility = Group.visibilityTenant,
+    this.defaultRank = 0,
+    this.canManage = true,
   });
 
   factory Group.fromJson(Map<String, dynamic> json) {
@@ -13,6 +15,8 @@ class Group {
       name: json['name'] as String,
       description: (json['description'] as String?) ?? '',
       userVisibility: (json['user_visibility'] as String?) ?? visibilityTenant,
+      defaultRank: (json['default_rank'] as num?)?.toInt() ?? 0,
+      canManage: (json['can_manage'] as bool?) ?? true,
     );
   }
 
@@ -24,6 +28,12 @@ class Group {
   /// [visibilityGroup] (only the users of their own group) or [visibilityUnit] (their own unit and the units
   /// below it).
   final String userVisibility;
+
+  /// The level a new member of the group starts with (0-1000). It only orders people, it is not a head count.
+  final int defaultRank;
+
+  /// Whether the viewer may change this group (the API says false for a limited user). True when not sent.
+  final bool canManage;
 
   static const String visibilityTenant = 'tenant';
   static const String visibilityGroup = 'group';

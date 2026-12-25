@@ -116,7 +116,7 @@ void main() {
       final request = setup.adapter.requests.single;
       expect(request.method, 'POST');
       expect(request.path, '/groups');
-      expect(request.data, <String, dynamic>{'name': 'kasir', 'description': '', 'user_visibility': 'group'});
+      expect(request.data, <String, dynamic>{'name': 'kasir', 'description': '', 'user_visibility': 'group', 'default_rank': 0});
     });
 
     test('update sends the user visibility', () async {
@@ -125,7 +125,7 @@ void main() {
       final request = setup.adapter.requests.single;
       expect(request.method, 'PATCH');
       expect(request.path, '/groups/g1');
-      expect(request.data, <String, dynamic>{'name': 'kasir', 'description': 'x', 'user_visibility': 'tenant'});
+      expect(request.data, <String, dynamic>{'name': 'kasir', 'description': 'x', 'user_visibility': 'tenant', 'default_rank': 0});
     });
   });
 

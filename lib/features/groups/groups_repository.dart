@@ -21,11 +21,13 @@ class GroupsRepository {
     required String name,
     required String description,
     String userVisibility = Group.visibilityTenant,
+    int defaultRank = 0,
   }) async {
     await _api.post('/groups', data: <String, dynamic>{
       'name': name,
       'description': description,
       'user_visibility': userVisibility,
+      'default_rank': defaultRank,
     });
   }
 
@@ -34,11 +36,13 @@ class GroupsRepository {
     required String name,
     required String description,
     String userVisibility = Group.visibilityTenant,
+    int defaultRank = 0,
   }) async {
     await _api.patch('/groups/$id', data: <String, dynamic>{
       'name': name,
       'description': description,
       'user_visibility': userVisibility,
+      'default_rank': defaultRank,
     });
   }
 

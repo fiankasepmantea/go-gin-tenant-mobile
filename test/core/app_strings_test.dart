@@ -51,6 +51,7 @@ void main() {
       'payload_too_large',
       'validation_failed',
       'rate_limited',
+      'tenant_suspended',
       'service_unavailable',
       'internal_error',
     ];
@@ -66,6 +67,13 @@ void main() {
     test('fills placeholders', () {
       expect(en.t('users.count', <String, Object>{'n': 3}), '3 users in this tenant.');
       expect(id.t('users.count', <String, Object>{'n': 3}), '3 pengguna di tenant ini.');
+    });
+
+    test('a tenant whose subscription ended gets its own text', () {
+      const ended = ApiException(status: 403, code: 'tenant_suspended', message: 'anything');
+      expect(en.errorText(ended), stringsEn['error.tenant_suspended']);
+      expect(id.errorText(ended), stringsId['error.tenant_suspended']);
+      expect(en.errorText(ended), isNot(en.errorText(const ApiException(status: 403, code: 'forbidden', message: 'x'))));
     });
 
     test('a missing key shows the key', () {
