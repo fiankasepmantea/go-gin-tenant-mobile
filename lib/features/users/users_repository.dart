@@ -14,7 +14,7 @@ class UsersRepository {
 
   final ApiClient _api;
 
-  static const int perPage = 20;
+  static const int perPage = 10;
 
   Future<PagedResult<User>> list(UsersFilters filters, {int page = 1, int size = perPage}) async {
     final body = await _api.get(
@@ -66,7 +66,7 @@ class UsersRepository {
     await _api.delete('/users/$id/avatar');
   }
 
-  /// GET /users/:id/transfers: the moves of a user between units and groups, newest first.
+  /// GET /users/:id/transfers: the history of a user (moves, promotions, demotions), newest first.
   Future<List<Transfer>> transfers(String id) async {
     final body = await _api.get('/users/$id/transfers');
     return parseBody<List<Transfer>>(
@@ -136,6 +136,28 @@ class UsersRepository {
         if (isActive != null) 'is_active': isActive,
       },
     );
+  }
+
+  /// PATCH /users/:id with the profile fields only (the edit form): the group, unit, position and level stay as they
+  /// are. Those change with [change] (transfer, promotion, demotion).
+  Future<void> updateProfile(
+    String id, {
+    required String name,
+    required String email,
+    List<String>? extraGroupIds,
+    bool? isActive,
+  }) async {
+    await change(id, <String, dynamic>{
+      'name': name,
+      'email': email,
+      if (extraGroupIds != null) 'extra_group_ids': extraGroupIds,
+      if (isActive != null) 'is_active': isActive,
+    });
+  }
+
+  /// PATCH /users/:id with exactly these fields (`group_id`, `unit_id`, `position_id`: "" removes; `group_rank`).
+  Future<void> change(String id, Map<String, dynamic> fields) async {
+    await _api.patch('/users/$id', data: fields);
   }
 
   Future<void> setActive(String id, {required bool active}) async {

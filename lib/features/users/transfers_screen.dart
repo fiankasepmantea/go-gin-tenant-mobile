@@ -13,7 +13,7 @@ String formatTransferTime(DateTime time) {
   return '${t.year}-${two(t.month)}-${two(t.day)} ${two(t.hour)}:${two(t.minute)}';
 }
 
-/// The moves of one user between units and groups, newest first (GET /users/:id/transfers).
+/// The history of one user (moves, promotions, demotions), newest first (GET /users/:id/transfers).
 class TransfersScreen extends ConsumerStatefulWidget {
   const TransfersScreen({super.key, required this.userId});
 
@@ -110,15 +110,30 @@ class _TransferCard extends StatelessWidget {
       );
     }
 
+    final by = item.changedByName;
+    final kindKey = switch (item.effectiveKind) {
+      Transfer.kindPromotion => 'transfers.kindPromotion',
+      Transfer.kindDemotion => 'transfers.kindDemotion',
+      Transfer.kindPosition => 'transfers.kindPosition',
+      _ => 'transfers.kindTransfer',
+    };
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(formatTransferTime(item.createdAt), style: theme.textTheme.labelMedium),
+            Text(s.t(kindKey), style: theme.textTheme.titleSmall),
+            const SizedBox(height: 2),
+            Text(
+              by == null || by.isEmpty
+                  ? formatTransferTime(item.createdAt)
+                  : '${formatTransferTime(item.createdAt)} · ${s.t('transfers.by', <String, Object>{'name': by})}',
+              style: theme.textTheme.labelMedium,
+            ),
             if (item.unitMoved) line(s.t('transfers.unit'), item.fromUnit, item.toUnit),
             if (item.groupMoved) line(s.t('transfers.group'), item.fromGroupName, item.toGroupName),
+            if (item.positionOrLevelMoved) line(s.t('transfers.position'), item.fromPosition, item.toPosition),
           ],
         ),
       ),

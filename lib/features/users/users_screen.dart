@@ -167,6 +167,9 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               canToggle: user.canManage && perms.can('PATCH', 'users/:id'),
               canDelete: user.canManage && perms.can('DELETE', 'users/:id'),
               onEdit: () => context.push('/users/edit/${user.id}'),
+              onTransfer: () => context.push('/users/transfer/${user.id}'),
+              onPromote: () => context.push('/users/promote/${user.id}'),
+              onDemote: () => context.push('/users/demote/${user.id}'),
               onHistory: () => context.push('/users/history/${user.id}'),
               onToggleActive: () => _toggleActive(user),
               onDelete: () => _delete(user),
@@ -213,6 +216,9 @@ class _UserTile extends StatelessWidget {
     required this.canToggle,
     required this.canDelete,
     required this.onEdit,
+    required this.onTransfer,
+    required this.onPromote,
+    required this.onDemote,
     required this.onHistory,
     required this.onToggleActive,
     required this.onDelete,
@@ -226,6 +232,9 @@ class _UserTile extends StatelessWidget {
   final bool canToggle;
   final bool canDelete;
   final VoidCallback onEdit;
+  final VoidCallback onTransfer;
+  final VoidCallback onPromote;
+  final VoidCallback onDemote;
   final VoidCallback onHistory;
   final VoidCallback onToggleActive;
   final VoidCallback onDelete;
@@ -260,6 +269,12 @@ class _UserTile extends StatelessWidget {
           switch (value) {
             case 'edit':
               onEdit();
+            case 'transfer':
+              onTransfer();
+            case 'promote':
+              onPromote();
+            case 'demote':
+              onDemote();
             case 'history':
               onHistory();
             case 'toggle':
@@ -270,6 +285,11 @@ class _UserTile extends StatelessWidget {
         },
         itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
           if (canEdit) PopupMenuItem<String>(value: 'edit', child: Text(s.t('users.edit'))),
+          // The changes of the structure are kept apart from editing, so the history tells what happened. Nobody
+          // moves or promotes themselves.
+          if (!isMe && canEdit) PopupMenuItem<String>(value: 'transfer', child: Text(s.t('users.transfer'))),
+          if (!isMe && canEdit) PopupMenuItem<String>(value: 'promote', child: Text(s.t('users.promote'))),
+          if (!isMe && canEdit) PopupMenuItem<String>(value: 'demote', child: Text(s.t('users.demote'))),
           if (canHistory) PopupMenuItem<String>(value: 'history', child: Text(s.t('users.history'))),
           // A user cannot deactivate or delete their own account (the API answers 403).
           if (!isMe && canToggle)

@@ -10,6 +10,7 @@ import '../core/api/api_exception.dart';
 import '../core/media/avatar_picker.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/auth/me.dart';
+import '../features/users/user_rules.dart';
 import '../features/groups/group.dart';
 import '../features/groups/groups_repository.dart';
 import '../features/tenant/tenant_info.dart';
@@ -107,6 +108,13 @@ final FutureProvider<User?> profileProvider = FutureProvider<User?>((Ref ref) as
   } on ApiException {
     return null;
   }
+});
+
+/// The level and the unit of the signed-in user, for the pickers of the user forms. Unknown until the profile is read.
+final Provider<MyStanding> myStandingProvider = Provider<MyStanding>((Ref ref) {
+  final user = ref.watch(profileProvider).valueOrNull;
+  if (user == null) return MyStanding.unknown;
+  return MyStanding(rank: user.groupRank, unitCode: user.unitCode);
 });
 
 /// What the signed-in user may do (GET /auth/permissions). The screens hide the buttons the user has no grant for.

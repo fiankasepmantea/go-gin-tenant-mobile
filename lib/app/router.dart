@@ -79,7 +79,25 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
                     path: 'edit/:id',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (BuildContext context, GoRouterState state) =>
-                        UserFormScreen(userId: state.pathParameters['id']),
+                        UserFormScreen(userId: state.pathParameters['id'], mode: UserFormMode.edit),
+                  ),
+                  GoRoute(
+                    path: 'transfer/:id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (BuildContext context, GoRouterState state) =>
+                        UserFormScreen(userId: state.pathParameters['id'], mode: UserFormMode.transfer),
+                  ),
+                  GoRoute(
+                    path: 'promote/:id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (BuildContext context, GoRouterState state) =>
+                        UserFormScreen(userId: state.pathParameters['id'], mode: UserFormMode.promote),
+                  ),
+                  GoRoute(
+                    path: 'demote/:id',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (BuildContext context, GoRouterState state) =>
+                        UserFormScreen(userId: state.pathParameters['id'], mode: UserFormMode.demote),
                   ),
                   GoRoute(
                     path: 'history/:id',
