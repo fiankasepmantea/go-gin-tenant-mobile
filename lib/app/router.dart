@@ -10,6 +10,9 @@ import '../features/auth/reset_password_screen.dart';
 import '../features/groups/group_form_screen.dart';
 import '../features/groups/groups_screen.dart';
 import '../features/groups/permissions_screen.dart';
+import '../features/structure/structure_screen.dart';
+import '../features/users/import_screen.dart';
+import '../features/users/my_permissions.dart';
 import '../features/users/transfers_screen.dart';
 import '../features/users/user_form_screen.dart';
 import '../features/users/users_screen.dart';
@@ -74,6 +77,11 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
                     path: 'new',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (BuildContext context, GoRouterState state) => const UserFormScreen(),
+                  ),
+                  GoRoute(
+                    path: 'import',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (BuildContext context, GoRouterState state) => const ImportUsersScreen(),
                   ),
                   GoRoute(
                     path: 'edit/:id',
@@ -141,6 +149,12 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
               GoRoute(path: '/account', builder: (BuildContext context, GoRouterState state) => const AccountScreen()),
             ],
           ),
+          // Added last so the indexes of the other branches stay what they were.
+          StatefulShellBranch(
+            routes: <RouteBase>[
+              GoRoute(path: '/structure', builder: (BuildContext context, GoRouterState state) => const StructureScreen()),
+            ],
+          ),
         ],
       ),
     ],
@@ -158,14 +172,16 @@ class _Splash extends StatelessWidget {
   }
 }
 
-/// The bottom navigation around the three main areas. The Groups area is left out for a user who may not read
-/// groups (see [canReadGroupsProvider]); the branch indexes of the router stay the same.
+/// The bottom navigation around the main areas. The Groups area is left out for a user who may not read groups (see
+/// [canReadGroupsProvider]), and the Structure area (units and positions) for a user who may read neither; the branch
+/// indexes of the router stay the same.
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.shell});
 
   static const int usersBranch = 0;
   static const int groupsBranch = 1;
   static const int accountBranch = 2;
+  static const int structureBranch = 3;
 
   final StatefulNavigationShell shell;
 
@@ -173,12 +189,20 @@ class HomeShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = context.s;
     final canReadGroups = ref.watch(canReadGroupsProvider);
+    final perms = ref.watch(permissionsProvider).valueOrNull ?? const MyPermissions(<String>{});
+    final canSeeStructure = mayReadUnits(perms) || mayReadPositions(perms);
 
     // The router branch behind each visible destination.
-    final branches = <int>[usersBranch, if (canReadGroups) groupsBranch, accountBranch];
+    final branches = <int>[
+      usersBranch,
+      if (canReadGroups) groupsBranch,
+      if (canSeeStructure) structureBranch,
+      accountBranch,
+    ];
 
-    // The user is on the Groups area when the server says they may not be: move them to the first area.
-    if (!canReadGroups && shell.currentIndex == groupsBranch) {
+    // The user is on an area the server says they may not use: move them to the first area.
+    if ((!canReadGroups && shell.currentIndex == groupsBranch) ||
+        (!canSeeStructure && shell.currentIndex == structureBranch)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => shell.goBranch(usersBranch));
     }
 
@@ -211,6 +235,12 @@ class HomeShell extends ConsumerWidget {
           icon: const Icon(Icons.group_outlined),
           selectedIcon: const Icon(Icons.group),
           label: s.t('nav.groups'),
+        );
+      case structureBranch:
+        return NavigationDestination(
+          icon: const Icon(Icons.account_tree_outlined),
+          selectedIcon: const Icon(Icons.account_tree),
+          label: s.t('nav.structure'),
         );
       default:
         return NavigationDestination(

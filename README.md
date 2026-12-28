@@ -6,10 +6,12 @@ screens and rules, for Android and iOS. Indonesian and English are built in.
 
 What it does: sign in with a tenant code, username and password; forgot and reset password; **users** (list with
 filters and paging, add, edit, activate, deactivate, delete); **groups** (add, edit, delete) and their **permissions**
-(with the same lockout guard as the web console); **account** (language, change password, sign out); and an
+(with the same lockout guard as the web console); **structure** (units and positions: list, add, edit, delete, with the number of holders per unit; the Structure tab
+shows when the group may read them); **import** of users from an Excel file (check first, then import; the template is
+downloaded in the web console); **account** (language, change password, sign out); and an
 **update check** that can require a newer version of the app.
 
-Stack: Flutter (stable), Riverpod, go_router, Dio, flutter_secure_storage. No code generation.
+Stack: Flutter (stable), Riverpod, go_router, Dio, flutter_secure_storage, file_picker (the Excel file of the import). No code generation.
 
 ## Run it
 
@@ -39,7 +41,7 @@ group must be granted the endpoints the screens call (a group created with `--al
 ```text
 lib/app/        providers, session, router, MaterialApp
 lib/core/       api client, tokens, config, i18n, shared widgets
-lib/features/   auth, users, groups, account, update  (screens, repositories, models)
+lib/features/   auth, users, groups, units, positions, structure, account, update  (screens, repositories, models)
 test/           api client, i18n parity, session and router, users controller, login form
 ```
 

@@ -186,6 +186,12 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
       appBar: AppBar(
         title: Text(s.t('users.title')),
         actions: <Widget>[
+          if (perms.can('POST', 'users/import'))
+            IconButton(
+              tooltip: s.t('import.title'),
+              onPressed: () => context.push('/users/import'),
+              icon: const Icon(Icons.upload_file),
+            ),
           IconButton(
             tooltip: s.t('users.filters'),
             onPressed: _openFilters,

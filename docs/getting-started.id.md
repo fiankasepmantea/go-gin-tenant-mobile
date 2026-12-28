@@ -49,3 +49,9 @@ di backend). iOS: <https://docs.flutter.dev/deployment/ios>.
 
 Ganti application id (`com.example.go_gin_tenant_mobile`), nama aplikasi, dan ikon sebelum dipublikasikan. Untuk
 mengganti warna, ubah `seed` di `lib/core/ui/theme.dart`.
+
+## Struktur dan impor
+
+Tab **Struktur** (satuan dan posisi) muncul bila grup boleh membaca satuan atau posisi. Impor pengguna dari Excel ada di
+tombol unggah pada layar Pengguna dan butuh izin `POST /users/import`. Template Excel diunduh di konsol web, bukan di
+aplikasi.

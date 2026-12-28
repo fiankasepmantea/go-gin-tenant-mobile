@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import '../core/media/avatar_picker.dart';
+import '../core/media/sheet_picker.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/auth/me.dart';
 import '../features/users/user_rules.dart';
@@ -131,6 +132,9 @@ final FutureProvider<MyPermissions> permissionsProvider = FutureProvider<MyPermi
 
 /// What chooses a picture: the gallery of the phone. Tests replace it.
 final Provider<AvatarPicker> avatarPickerProvider = Provider<AvatarPicker>((Ref ref) => pickAvatarFromGallery);
+
+/// What chooses the Excel file of an import. Tests replace it.
+final Provider<SpreadsheetPicker> spreadsheetPickerProvider = Provider<SpreadsheetPicker>((Ref ref) => pickSpreadsheet);
 
 /// The picture of one user. The file id is part of the key, so a new picture is fetched and an old one is never shown.
 class AvatarKey {

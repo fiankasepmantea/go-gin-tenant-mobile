@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' show FormData, MultipartFile;
 
 import '../../core/api/api_client.dart';
 import '../../core/api/parsing.dart';
+import 'import_result.dart';
 import 'my_permissions.dart';
 import 'transfer.dart';
 import 'user.dart';
@@ -60,6 +61,18 @@ class UsersRepository {
       '/users/$id/avatar',
       data: FormData.fromMap(<String, dynamic>{'file': MultipartFile.fromBytes(bytes, filename: filename)}),
     );
+  }
+
+  /// POST /users/import (multipart, field `file`): creates the users of an .xlsx file, all or nothing (docs/users-import.md).
+  /// With [dryRun] the file is only checked. A file with problems is a 422 `validation_failed` whose details name
+  /// `row N column` and the rule (see [ImportProblem]).
+  Future<ImportResult> importUsers(Uint8List bytes, String filename, {bool dryRun = false}) async {
+    final body = await _api.post(
+      '/users/import',
+      query: dryRun ? <String, dynamic>{'dry_run': true} : null,
+      data: FormData.fromMap(<String, dynamic>{'file': MultipartFile.fromBytes(bytes, filename: filename)}),
+    );
+    return parseBody<ImportResult>(() => ImportResult.fromJson(asMap(envelopeData(body))));
   }
 
   Future<void> removeAvatar(String id) async {

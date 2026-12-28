@@ -46,3 +46,9 @@ compares that version with the one registered in the backend (`/api/v1/app-versi
 
 Change the application id (`com.example.go_gin_tenant_mobile`), the app name and the icon before publishing. To
 rebrand the colors change `seed` in `lib/core/ui/theme.dart`.
+
+## Structure and import
+
+The **Structure** tab (units and positions) shows when the group may read units or positions. Importing users from Excel
+is the upload button on the Users screen and needs the grant `POST /users/import`. The Excel template is downloaded in
+the web console, not in the app.
