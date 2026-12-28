@@ -124,8 +124,8 @@ void main() {
 
   group('Position', () {
     test('reads the one-holder-per-unit flag, false for an older API', () {
-      expect(Position.fromJson(<String, dynamic>{'position_id': 'p', 'name': 'Kapolsek', 'level': 50, 'unique_per_unit': true}).uniquePerUnit, isTrue);
-      expect(Position.fromJson(<String, dynamic>{'position_id': 'p', 'name': 'Anggota', 'level': 10}).uniquePerUnit, isFalse);
+      expect(Position.fromJson(<String, dynamic>{'position_id': 'p', 'name': 'Kapolsek', 'level': 50, 'max_per_unit': 2}).maxPerUnit, 2);
+      expect(Position.fromJson(<String, dynamic>{'position_id': 'p', 'name': 'Anggota', 'level': 10}).maxPerUnit, 0);
     });
   });
 }

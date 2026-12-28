@@ -194,8 +194,14 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       if (_unitId != user.unitId) fields['unit_id'] = _unitId ?? '';
       if (canReadGroups && _groupId != user.groupId) fields['group_id'] = _groupId ?? '';
     } else {
-      final level = int.tryParse(_rank.text.trim());
-      if (level == null) return;
+      // The level follows the position, so a position is needed (and it must be another one).
+      final positions = ref.read(positionsProvider).valueOrNull ?? const <Position>[];
+      final chosen = positions.where((Position p) => p.id == _positionId).firstOrNull;
+      if (chosen == null || _positionId == user.positionId) {
+        showMessage(context, s.t('users.positionRequired'));
+        return;
+      }
+      final level = chosen.level;
       final tenantWide = ref.read(permissionsProvider).valueOrNull?.can('GET', 'rbac/endpoints') ?? false;
       final me = ref.read(myStandingProvider);
       final problem = levelProblem(
@@ -215,9 +221,8 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         showMessage(context, text);
         return;
       }
-      fields['group_rank'] = level;
-      if (_positionId != user.positionId) fields['position_id'] = _positionId ?? '';
-      if (canReadGroups && _groupId != user.groupId) fields['group_id'] = _groupId ?? '';
+      fields['position_id'] = chosen.id;
+      if (canReadGroups && _groupId != null && _groupId != user.groupId) fields['group_id'] = _groupId;
     }
     if (fields.isEmpty) {
       showMessage(context, s.t('users.nothingChanged'));
@@ -228,7 +233,17 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
       _error = null;
     });
     try {
-      await ref.read(usersRepositoryProvider).change(widget.userId!, fields);
+      final repo = ref.read(usersRepositoryProvider);
+      if (_mode == UserFormMode.transfer) {
+        await repo.transfer(widget.userId!, fields);
+      } else {
+        await repo.changeLevel(
+          widget.userId!,
+          promote: _mode == UserFormMode.promote,
+          positionId: fields['position_id'] as String,
+          groupId: fields['group_id'] as String?,
+        );
+      }
       if (!mounted) return;
       await ref.read(usersControllerProvider.notifier).refresh(silent: true);
       if (!mounted) return;
@@ -589,7 +604,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                     ],
                     if (showRankField) TextFormField(
                       controller: _rank,
-                      enabled: _editing || _groupId != null || !canReadGroups,
+                      enabled: !_levelMode && (_editing || _groupId != null || !canReadGroups),
                       decoration: InputDecoration(
                         labelText: s.t('users.rank'),
                         helperText: rankHelper,

@@ -166,6 +166,9 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               canHistory: user.canManage && perms.can('GET', 'users/:id/transfers'),
               canToggle: user.canManage && perms.can('PATCH', 'users/:id'),
               canDelete: user.canManage && perms.can('DELETE', 'users/:id'),
+              canTransfer: user.canManage && perms.can('POST', 'users/:id/transfer'),
+              canPromote: user.canManage && perms.can('POST', 'users/:id/promote'),
+              canDemote: user.canManage && perms.can('POST', 'users/:id/demote'),
               onEdit: () => context.push('/users/edit/${user.id}'),
               onTransfer: () => context.push('/users/transfer/${user.id}'),
               onPromote: () => context.push('/users/promote/${user.id}'),
@@ -212,6 +215,9 @@ class _UserTile extends StatelessWidget {
     required this.groupName,
     required this.isMe,
     required this.canEdit,
+    required this.canTransfer,
+    required this.canPromote,
+    required this.canDemote,
     required this.canHistory,
     required this.canToggle,
     required this.canDelete,
@@ -228,6 +234,9 @@ class _UserTile extends StatelessWidget {
   final String? groupName;
   final bool isMe;
   final bool canEdit;
+  final bool canTransfer;
+  final bool canPromote;
+  final bool canDemote;
   final bool canHistory;
   final bool canToggle;
   final bool canDelete;
@@ -255,7 +264,7 @@ class _UserTile extends StatelessWidget {
       if (!user.isActive) s.t('users.inactive'),
       if (!user.canManage) s.t('users.viewOnly'),
     ].join('  ·  ');
-    final hasActions = canEdit || canHistory || (!isMe && (canToggle || canDelete));
+    final hasActions = canEdit || canTransfer || canPromote || canDemote || canHistory || (!isMe && (canToggle || canDelete));
     return ListTile(
       onTap: canEdit ? onEdit : null,
       leading: UserAvatar(userId: user.id, name: user.displayName, fileId: user.avatarFileId, active: user.isActive),
@@ -287,9 +296,9 @@ class _UserTile extends StatelessWidget {
           if (canEdit) PopupMenuItem<String>(value: 'edit', child: Text(s.t('users.edit'))),
           // The changes of the structure are kept apart from editing, so the history tells what happened. Nobody
           // moves or promotes themselves.
-          if (!isMe && canEdit) PopupMenuItem<String>(value: 'transfer', child: Text(s.t('users.transfer'))),
-          if (!isMe && canEdit) PopupMenuItem<String>(value: 'promote', child: Text(s.t('users.promote'))),
-          if (!isMe && canEdit) PopupMenuItem<String>(value: 'demote', child: Text(s.t('users.demote'))),
+          if (!isMe && canTransfer) PopupMenuItem<String>(value: 'transfer', child: Text(s.t('users.transfer'))),
+          if (!isMe && canPromote) PopupMenuItem<String>(value: 'promote', child: Text(s.t('users.promote'))),
+          if (!isMe && canDemote) PopupMenuItem<String>(value: 'demote', child: Text(s.t('users.demote'))),
           if (canHistory) PopupMenuItem<String>(value: 'history', child: Text(s.t('users.history'))),
           // A user cannot deactivate or delete their own account (the API answers 403).
           if (!isMe && canToggle)

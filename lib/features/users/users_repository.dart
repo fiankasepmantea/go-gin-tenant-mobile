@@ -155,6 +155,20 @@ class UsersRepository {
     });
   }
 
+  /// POST /users/:id/transfer (Mutasi): `unit_id` and/or `group_id`. A permission of its own.
+  Future<void> transfer(String id, Map<String, dynamic> fields) async {
+    await _api.post('/users/$id/transfer', data: fields);
+  }
+
+  /// POST /users/:id/promote or /demote (Naik jabatan, Turun jabatan): a position with a higher, or lower, level than
+  /// the user has now; the level follows the position. `group_id` is optional. Permissions of their own.
+  Future<void> changeLevel(String id, {required bool promote, required String positionId, String? groupId}) async {
+    await _api.post(
+      '/users/$id/${promote ? 'promote' : 'demote'}',
+      data: <String, dynamic>{'position_id': positionId, if (groupId != null) 'group_id': groupId},
+    );
+  }
+
   /// PATCH /users/:id with exactly these fields (`group_id`, `unit_id`, `position_id`: "" removes; `group_rank`).
   Future<void> change(String id, Map<String, dynamic> fields) async {
     await _api.patch('/users/$id', data: fields);
