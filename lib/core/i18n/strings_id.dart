@@ -87,7 +87,6 @@ const Map<String, String> stringsId = <String, String>{
   'users.promoteTitle': 'Naik jabatan pengguna',
   'users.demoteTitle': 'Turun jabatan pengguna',
   'users.currentState': 'Saat ini: {text}',
-  'users.positionRequired': 'Pilih posisi lain: level mengikuti posisi.',
   'users.nothingChanged': 'Belum ada yang diubah.',
   'users.levelHigher': 'Level baru harus di atas level sekarang ({n}).',
   'users.levelLower': 'Level baru harus di bawah level sekarang ({n}).',

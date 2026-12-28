@@ -87,7 +87,6 @@ const Map<String, String> stringsEn = <String, String>{
   'users.promoteTitle': 'Promote user',
   'users.demoteTitle': 'Demote user',
   'users.currentState': 'Now: {text}',
-  'users.positionRequired': 'Choose another position: the level follows the position.',
   'users.nothingChanged': 'Nothing was changed.',
   'users.levelHigher': 'The new level must be above the current level ({n}).',
   'users.levelLower': 'The new level must be below the current level ({n}).',
