@@ -76,3 +76,19 @@ anything.
 
 `lib/core/i18n/strings_id.dart` and `strings_en.dart` hold the texts; `flutter test` checks that both have the same
 keys and placeholders and that every key used in `lib/` exists. There is no code generation on purpose.
+
+## Structure and import
+
+The **Structure** tab (the fourth branch of the shell, so the branches of Users, Groups and Account keep their indexes) holds
+the units (`GET/POST /units`, `PATCH/DELETE /units/:id`) and the positions (`GET/POST /positions`, `PATCH/DELETE
+/positions/:id`). It shows when the group may read units or positions; each tab, button and menu item shows only when the
+group may call its endpoint. Lists load 10 per request (infinite scroll). Add and edit are dialogs; a delete asks first,
+and a 409 `conflict` (users or units below, or users holding the position) opens a message instead of a generic error.
+A unit code is digits only; a new code also changes the codes below it, and the API answers 409 (taken) or 400 (related
+by prefix). A position has a level (0-1000) and the most holders per unit (`max_per_unit`, 0 = no limit).
+
+**Import** (`/users/import`, the upload button of the Users screen, needs `POST /users/import`) sends one `.xlsx` file as
+multipart field `file` to `POST /users/import`. "Check" adds `?dry_run=true` (nothing is created); "Import" creates the
+users, all or nothing. A 422 `validation_failed` lists `row N column` with a rule, shown per row. The file is limited to
+5 MiB (checked before the upload) and 500 users. The template is downloaded in the web console, not in the app. The only
+new dependency is `file_picker`, for the system file chooser (no storage permission needed).

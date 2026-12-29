@@ -166,7 +166,13 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               canHistory: user.canManage && perms.can('GET', 'users/:id/transfers'),
               canToggle: user.canManage && perms.can('PATCH', 'users/:id'),
               canDelete: user.canManage && perms.can('DELETE', 'users/:id'),
+              canTransfer: user.canManage && perms.can('POST', 'users/:id/transfer'),
+              canPromote: user.canManage && perms.can('POST', 'users/:id/promote'),
+              canDemote: user.canManage && perms.can('POST', 'users/:id/demote'),
               onEdit: () => context.push('/users/edit/${user.id}'),
+              onTransfer: () => context.push('/users/transfer/${user.id}'),
+              onPromote: () => context.push('/users/promote/${user.id}'),
+              onDemote: () => context.push('/users/demote/${user.id}'),
               onHistory: () => context.push('/users/history/${user.id}'),
               onToggleActive: () => _toggleActive(user),
               onDelete: () => _delete(user),
@@ -180,6 +186,12 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
       appBar: AppBar(
         title: Text(s.t('users.title')),
         actions: <Widget>[
+          if (perms.can('POST', 'users/import'))
+            IconButton(
+              tooltip: s.t('import.title'),
+              onPressed: () => context.push('/users/import'),
+              icon: const Icon(Icons.upload_file),
+            ),
           IconButton(
             tooltip: s.t('users.filters'),
             onPressed: _openFilters,
@@ -209,10 +221,16 @@ class _UserTile extends StatelessWidget {
     required this.groupName,
     required this.isMe,
     required this.canEdit,
+    required this.canTransfer,
+    required this.canPromote,
+    required this.canDemote,
     required this.canHistory,
     required this.canToggle,
     required this.canDelete,
     required this.onEdit,
+    required this.onTransfer,
+    required this.onPromote,
+    required this.onDemote,
     required this.onHistory,
     required this.onToggleActive,
     required this.onDelete,
@@ -222,10 +240,16 @@ class _UserTile extends StatelessWidget {
   final String? groupName;
   final bool isMe;
   final bool canEdit;
+  final bool canTransfer;
+  final bool canPromote;
+  final bool canDemote;
   final bool canHistory;
   final bool canToggle;
   final bool canDelete;
   final VoidCallback onEdit;
+  final VoidCallback onTransfer;
+  final VoidCallback onPromote;
+  final VoidCallback onDemote;
   final VoidCallback onHistory;
   final VoidCallback onToggleActive;
   final VoidCallback onDelete;
@@ -246,7 +270,7 @@ class _UserTile extends StatelessWidget {
       if (!user.isActive) s.t('users.inactive'),
       if (!user.canManage) s.t('users.viewOnly'),
     ].join('  ·  ');
-    final hasActions = canEdit || canHistory || (!isMe && (canToggle || canDelete));
+    final hasActions = canEdit || canTransfer || canPromote || canDemote || canHistory || (!isMe && (canToggle || canDelete));
     return ListTile(
       onTap: canEdit ? onEdit : null,
       leading: UserAvatar(userId: user.id, name: user.displayName, fileId: user.avatarFileId, active: user.isActive),
@@ -260,6 +284,12 @@ class _UserTile extends StatelessWidget {
           switch (value) {
             case 'edit':
               onEdit();
+            case 'transfer':
+              onTransfer();
+            case 'promote':
+              onPromote();
+            case 'demote':
+              onDemote();
             case 'history':
               onHistory();
             case 'toggle':
@@ -270,6 +300,11 @@ class _UserTile extends StatelessWidget {
         },
         itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
           if (canEdit) PopupMenuItem<String>(value: 'edit', child: Text(s.t('users.edit'))),
+          // The changes of the structure are kept apart from editing, so the history tells what happened. Nobody
+          // moves or promotes themselves.
+          if (!isMe && canTransfer) PopupMenuItem<String>(value: 'transfer', child: Text(s.t('users.transfer'))),
+          if (!isMe && canPromote) PopupMenuItem<String>(value: 'promote', child: Text(s.t('users.promote'))),
+          if (!isMe && canDemote) PopupMenuItem<String>(value: 'demote', child: Text(s.t('users.demote'))),
           if (canHistory) PopupMenuItem<String>(value: 'history', child: Text(s.t('users.history'))),
           // A user cannot deactivate or delete their own account (the API answers 403).
           if (!isMe && canToggle)

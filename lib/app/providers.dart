@@ -8,8 +8,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_exception.dart';
 import '../core/media/avatar_picker.dart';
+import '../core/media/sheet_picker.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/auth/me.dart';
+import '../features/users/user_rules.dart';
 import '../features/groups/group.dart';
 import '../features/groups/groups_repository.dart';
 import '../features/tenant/tenant_info.dart';
@@ -109,6 +111,13 @@ final FutureProvider<User?> profileProvider = FutureProvider<User?>((Ref ref) as
   }
 });
 
+/// The level and the unit of the signed-in user, for the pickers of the user forms. Unknown until the profile is read.
+final Provider<MyStanding> myStandingProvider = Provider<MyStanding>((Ref ref) {
+  final user = ref.watch(profileProvider).valueOrNull;
+  if (user == null) return MyStanding.unknown;
+  return MyStanding(rank: user.groupRank, unitCode: user.unitCode);
+});
+
 /// What the signed-in user may do (GET /auth/permissions). The screens hide the buttons the user has no grant for.
 /// While it loads, and when it cannot be read, nothing is granted (the buttons wait for it).
 final FutureProvider<MyPermissions> permissionsProvider = FutureProvider<MyPermissions>((Ref ref) async {
@@ -123,6 +132,9 @@ final FutureProvider<MyPermissions> permissionsProvider = FutureProvider<MyPermi
 
 /// What chooses a picture: the gallery of the phone. Tests replace it.
 final Provider<AvatarPicker> avatarPickerProvider = Provider<AvatarPicker>((Ref ref) => pickAvatarFromGallery);
+
+/// What chooses the Excel file of an import. Tests replace it.
+final Provider<SpreadsheetPicker> spreadsheetPickerProvider = Provider<SpreadsheetPicker>((Ref ref) => pickSpreadsheet);
 
 /// The picture of one user. The file id is part of the key, so a new picture is fetched and an old one is never shown.
 class AvatarKey {

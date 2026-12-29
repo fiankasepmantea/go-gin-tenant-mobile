@@ -90,7 +90,7 @@ void main() {
   });
 
   group('Transfer', () {
-    test('tells what moved and labels the unit', () {
+    test('tells what moved and labels the unit with the name first', () {
       final t = Transfer.fromJson(<String, dynamic>{
         'user_transfer_id': 't1',
         'created_at': '2026-12-17T07:05:00Z',
@@ -103,14 +103,51 @@ void main() {
       });
       expect(t.unitMoved, isTrue);
       expect(t.groupMoved, isFalse);
-      expect(t.fromUnit, '12345 · Polres Bandung');
-      expect(t.toUnit, '1245678 · Polsek Banyumanik');
+      expect(t.positionOrLevelMoved, isFalse);
+      expect(t.fromUnit, 'Polres Bandung (12345)');
+      expect(t.toUnit, 'Polsek Banyumanik (1245678)');
+      // An older API sends no kind: it is a move.
+      expect(t.effectiveKind, Transfer.kindTransfer);
+      expect(t.changedByName, isNull);
+    });
+
+    test('reads the kind, the position, the level and who did it', () {
+      final t = Transfer.fromJson(<String, dynamic>{
+        'user_transfer_id': 't2',
+        'created_at': '2026-12-25T06:51:00Z',
+        'kind': 'promotion',
+        'from_position_name': 'Wakapolsek',
+        'to_position_name': 'Kapolsek',
+        'from_rank': 40,
+        'to_rank': 50,
+        'changed_by_name': 'Org Admin',
+      });
+      expect(t.effectiveKind, Transfer.kindPromotion);
+      expect(t.positionOrLevelMoved, isTrue);
+      expect(t.unitMoved, isFalse);
+      expect(t.fromPosition, 'Wakapolsek (40)');
+      expect(t.toPosition, 'Kapolsek (50)');
+      expect(t.changedByName, 'Org Admin');
+    });
+
+    test('a level change without a position name still shows the level', () {
+      final t = Transfer.fromJson(<String, dynamic>{
+        'user_transfer_id': 't3',
+        'created_at': '2026-12-25T06:51:00Z',
+        'kind': 'demotion',
+        'from_rank': 50,
+        'to_rank': 40,
+      });
+      expect(t.fromPosition, '50');
+      expect(t.toPosition, '40');
+      expect(Transfer.positionLabel(null, null), isNull);
     });
 
     test('a user without a unit has none to show', () {
       expect(Transfer.unitLabel(null, null), isNull);
       expect(Transfer.unitLabel('', ''), isNull);
       expect(Transfer.unitLabel('1', null), '1');
+      expect(Transfer.unitLabel(null, 'Mabes'), 'Mabes');
     });
 
     test('formats the time with two digits', () {

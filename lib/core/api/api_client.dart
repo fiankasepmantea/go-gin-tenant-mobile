@@ -94,10 +94,11 @@ class ApiClient {
   Future<dynamic> post(
     String path, {
     Object? data,
+    Map<String, dynamic>? query,
     Map<String, String>? headers,
     bool authenticated = true,
   }) =>
-      request('POST', path, data: data, headers: headers, authenticated: authenticated);
+      request('POST', path, data: data, query: query, headers: headers, authenticated: authenticated);
 
   /// GET of a binary body (a picture). Returns the bytes; an empty list when the answer has no body.
   Future<Uint8List> getBytes(String path) async {
