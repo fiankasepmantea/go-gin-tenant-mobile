@@ -195,6 +195,24 @@ void main() {
       expect(setup.expired, 0);
     });
 
+    test('a suspended tenant ends the session on any call', () async {
+      final setup = _Setup(
+        (RequestOptions o) => jsonResponse(403, <String, Object?>{
+          'success': false,
+          'code': 403,
+          'error': <String, Object?>{'code': 'tenant_suspended', 'message': 'ended'},
+        }),
+        _tokens('a1', 'r1'),
+      );
+
+      await expectLater(
+        setup.client.get('/users'),
+        throwsA(isA<ApiException>().having((ApiException e) => e.code, 'code', 'tenant_suspended')),
+      );
+      expect(setup.store.tokens, isNull);
+      expect(setup.expired, 1);
+    });
+
     test('a call without any stored token fails as unauthorized without touching the network', () async {
       final setup = _Setup((RequestOptions o) => jsonResponse(200, <String, Object?>{}), null);
       await expectLater(setup.client.get('/users'), throwsA(isA<ApiException>()));

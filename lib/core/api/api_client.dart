@@ -142,6 +142,14 @@ class ApiClient {
 
   Future<void> _onError(DioException error, ErrorInterceptorHandler handler) async {
     final options = error.requestOptions;
+    // A suspended tenant (or one whose contract ended) is refused on every request, even with a token that has not
+    // expired: end the session so the app returns to the login.
+    if (error.response?.statusCode == 403 && options.extra[_authKey] != false && _toApiException(error).code == 'tenant_suspended') {
+      await _tokenStore.clear();
+      _onSessionExpired();
+      handler.next(error);
+      return;
+    }
     final unauthorized = error.response?.statusCode == 401;
     if (!unauthorized || options.extra[_authKey] == false || options.extra[_retriedKey] == true) {
       handler.next(error);
