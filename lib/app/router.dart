@@ -8,10 +8,12 @@ import 'package:go_gin_tenant_mobile/app/splash_screen.dart';
 import 'package:go_gin_tenant_mobile/features/account/screens/account_screen.dart';
 import 'package:go_gin_tenant_mobile/features/auth/screens/forgot_password_screen.dart';
 import 'package:go_gin_tenant_mobile/features/auth/screens/login_screen.dart';
+import 'package:go_gin_tenant_mobile/features/auth/screens/reset_code_screen.dart';
 import 'package:go_gin_tenant_mobile/features/auth/screens/reset_password_screen.dart';
 import 'package:go_gin_tenant_mobile/features/groups/screens/group_form_screen.dart';
 import 'package:go_gin_tenant_mobile/features/groups/screens/groups_screen.dart';
 import 'package:go_gin_tenant_mobile/features/groups/screens/permissions_screen.dart';
+import 'package:go_gin_tenant_mobile/features/operator/screens/operator_screen.dart';
 import 'package:go_gin_tenant_mobile/features/structure/screens/structure_screen.dart';
 import 'package:go_gin_tenant_mobile/features/users/logic/user_form_mode.dart';
 import 'package:go_gin_tenant_mobile/features/users/screens/import_screen.dart';
@@ -21,7 +23,7 @@ import 'package:go_gin_tenant_mobile/features/users/screens/users_screen.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-const Set<String> _publicPaths = <String>{'/login', '/forgot-password', '/reset-password'};
+const Set<String> _publicPaths = <String>{'/login', '/forgot-password', '/reset-password', '/reset-code', '/operator'};
 
 /// Where a user should be, given the session. Null means "stay". Kept out of the router so it can be tested.
 String? redirectFor(SessionStatus status, String location) {
@@ -64,6 +66,15 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
         builder: (BuildContext context, GoRouterState state) =>
             ResetPasswordScreen(initialToken: state.uri.queryParameters['token']),
       ),
+      GoRoute(
+        path: '/reset-code',
+        builder: (BuildContext context, GoRouterState state) => ResetCodeScreen(
+          tenant: state.uri.queryParameters['tenant'],
+          identifier: state.uri.queryParameters['identifier'],
+          channel: state.uri.queryParameters['channel'] ?? 'email',
+        ),
+      ),
+      GoRoute(path: '/operator', builder: (BuildContext context, GoRouterState state) => const OperatorScreen()),
       StatefulShellRoute.indexedStack(
         builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) =>
             HomeShell(shell: shell),

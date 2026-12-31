@@ -77,6 +77,8 @@ void main() {
       expect(redirectFor(SessionStatus.signedOut, '/login'), isNull);
       expect(redirectFor(SessionStatus.signedOut, '/forgot-password'), isNull);
       expect(redirectFor(SessionStatus.signedOut, '/reset-password?token=abc'), isNull);
+      expect(redirectFor(SessionStatus.signedOut, '/reset-code?tenant=demo'), isNull);
+      expect(redirectFor(SessionStatus.signedOut, '/operator'), isNull);
     });
 
     test('signed in users are taken off the public screens', () {

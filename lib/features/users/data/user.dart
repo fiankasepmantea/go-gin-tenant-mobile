@@ -21,6 +21,7 @@ class User {
     required this.isActive,
     required this.level,
     this.groupName,
+    this.phone,
     this.groupRank = 0,
     this.unitId,
     this.unitCode,
@@ -37,6 +38,7 @@ class User {
       id: json['user_id'] as String,
       username: json['username'] as String,
       email: (json['email'] as String?) ?? '',
+      phone: json['phone'] as String?,
       name: (json['name'] as String?) ?? '',
       groupId: json['group_id'] as String?,
       isActive: (json['is_active'] as bool?) ?? true,
@@ -60,6 +62,9 @@ class User {
   final String id;
   final String username;
   final String email;
+
+  /// The WhatsApp number in `+62…` form, or null when none is set.
+  final String? phone;
   final String name;
   final String? groupId;
   final bool isActive;

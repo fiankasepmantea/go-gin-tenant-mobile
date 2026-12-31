@@ -3,12 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:go_gin_tenant_mobile/app/locale_provider.dart';
 import 'package:go_gin_tenant_mobile/app/session.dart';
-import 'package:go_gin_tenant_mobile/core/api/api_exception.dart';
 import 'package:go_gin_tenant_mobile/core/i18n/app_strings.dart';
-import 'package:go_gin_tenant_mobile/core/validation/validators.dart';
 import 'package:go_gin_tenant_mobile/core/widgets/feedback.dart';
-import 'package:go_gin_tenant_mobile/core/widgets/notice_banner.dart';
-import 'package:go_gin_tenant_mobile/core/widgets/password_field.dart';
+import 'package:go_gin_tenant_mobile/features/account/widgets/change_password_form.dart';
+import 'package:go_gin_tenant_mobile/features/account/widgets/contact_card.dart';
 import 'package:go_gin_tenant_mobile/features/auth/logic/auth_providers.dart';
 import 'package:go_gin_tenant_mobile/features/tenant/widgets/tenant_logo_card.dart';
 import 'package:go_gin_tenant_mobile/features/update/logic/update_providers.dart';
@@ -24,47 +22,7 @@ class AccountScreen extends ConsumerStatefulWidget {
 }
 
 class _AccountScreenState extends ConsumerState<AccountScreen> {
-  final GlobalKey<FormState> _form = GlobalKey<FormState>();
-  final TextEditingController _current = TextEditingController();
-  final TextEditingController _new = TextEditingController();
-  final TextEditingController _confirm = TextEditingController();
-
-  bool _submitting = false;
   bool _signingOut = false;
-  Object? _error;
-
-  @override
-  void dispose() {
-    _current.dispose();
-    _new.dispose();
-    _confirm.dispose();
-    super.dispose();
-  }
-
-  Future<void> _changePassword() async {
-    if (_submitting) return;
-    if (_error != null) {
-      // Drop the server's field messages first (forceErrorText would make validate() fail again).
-      setState(() => _error = null);
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-    }
-    if (!(_form.currentState?.validate() ?? false)) return;
-    setState(() => _submitting = true);
-    try {
-      await ref.read(authRepositoryProvider).changePassword(
-            currentPassword: _current.text,
-            newPassword: _new.text,
-          );
-      // The server ended every session, this one included: sign in again with the new password.
-      ref.read(sessionProvider.notifier).signedOut(notice: SessionNotice.passwordChanged);
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      setState(() => _error = error);
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
 
   Future<void> _signOut() async {
     if (_signingOut) return;
@@ -80,7 +38,6 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final v = Validators(s);
     final session = ref.watch(sessionProvider);
     final locale = ref.watch(localeProvider);
     final info = ref.watch(updateProvider).valueOrNull;
@@ -93,6 +50,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           padding: const EdgeInsets.all(16),
           children: <Widget>[
             const ProfileCard(),
+            const ContactCard(),
             const _ChangePictureButton(),
             const SizedBox(height: 8),
             const TenantLogoCard(),
@@ -137,48 +95,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             const SizedBox(height: 4),
             Text(s.t('account.subtitle')),
             const SizedBox(height: 16),
-            Form(
-              key: _form,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (_error != null) ...<Widget>[
-                    NoticeBanner(text: s.errorText(_error!), isError: true),
-                    const SizedBox(height: 16),
-                  ],
-                  PasswordField(
-                    controller: _current,
-                    label: s.t('account.current'),
-                    serverError: s.fieldError(_error, 'current_password'),
-                    validator: v.required,
-                  ),
-                  const SizedBox(height: 16),
-                  PasswordField(
-                    controller: _new,
-                    label: s.t('form.password'),
-                    autofillHints: const <String>[AutofillHints.newPassword],
-                    serverError: s.fieldError(_error, 'new_password'),
-                    validator: v.password,
-                  ),
-                  const SizedBox(height: 16),
-                  PasswordField(
-                    controller: _confirm,
-                    label: s.t('reset.confirm'),
-                    autofillHints: const <String>[AutofillHints.newPassword],
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _changePassword(),
-                    validator: (String? value) => value == _new.text ? null : s.t('reset.mismatch'),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: _submitting ? null : _changePassword,
-                    child: _submitting
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(s.t('account.submit')),
-                  ),
-                ],
-              ),
-            ),
+            const ChangePasswordForm(),
             const SizedBox(height: 32),
             OutlinedButton.icon(
               onPressed: _signingOut ? null : _signOut,

@@ -92,6 +92,7 @@ class UsersRepository {
     required String name,
     required String username,
     required String email,
+    String? phone,
     required String password,
     required bool isActive,
     String? groupId,
@@ -106,6 +107,7 @@ class UsersRepository {
         'name': name,
         'username': username,
         'email': email,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
         'password': password,
         'is_active': isActive,
         if (groupId != null) 'group_id': groupId,
@@ -157,12 +159,15 @@ class UsersRepository {
     String id, {
     required String name,
     required String email,
+    String? phone,
     List<String>? extraGroupIds,
     bool? isActive,
   }) async {
     await change(id, <String, dynamic>{
       'name': name,
       'email': email,
+      // An empty text removes the number.
+      if (phone != null) 'phone': phone,
       if (extraGroupIds != null) 'extra_group_ids': extraGroupIds,
       if (isActive != null) 'is_active': isActive,
     });

@@ -44,6 +44,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _username = TextEditingController();
   final TextEditingController _email = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
   final TextEditingController _password = TextEditingController();
   final TextEditingController _rank = TextEditingController(text: '0');
 
@@ -89,6 +90,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
     _name.dispose();
     _username.dispose();
     _email.dispose();
+    _phone.dispose();
     _password.dispose();
     _rank.dispose();
     super.dispose();
@@ -107,6 +109,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
         _name.text = user.name;
         _username.text = user.username;
         _email.text = user.email;
+        _phone.text = user.phone ?? '';
         _groupId = user.groupId;
         _unitId = user.unitId;
         _positionId = user.positionId;
@@ -321,6 +324,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           widget.userId!,
           name: _name.text.trim(),
           email: _email.text.trim(),
+          phone: _phone.text.trim(),
           extraGroupIds: canPickExtra ? extra : null,
           // Nobody can deactivate their own account, so the status is not sent for them.
           isActive: isMe ? null : _isActive,
@@ -330,6 +334,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
           name: _name.text.trim(),
           username: _username.text.trim(),
           email: _email.text.trim(),
+          phone: _phone.text.trim(),
           password: _password.text,
           isActive: _isActive,
           groupId: _groupId,
@@ -470,6 +475,7 @@ class _UserFormScreenState extends ConsumerState<UserFormScreen> {
                         name: _name,
                         username: _username,
                         email: _email,
+                        phone: _phone,
                         editing: _editing,
                         error: _error,
                       ),

@@ -8,8 +8,10 @@ import 'package:go_gin_tenant_mobile/core/i18n/app_strings.dart';
 import 'package:go_gin_tenant_mobile/core/validation/validators.dart';
 import 'package:go_gin_tenant_mobile/core/widgets/notice_banner.dart';
 import 'package:go_gin_tenant_mobile/features/auth/logic/auth_providers.dart';
+import 'package:go_gin_tenant_mobile/features/auth/logic/otp_errors.dart';
 
-/// Asks the backend to e-mail a reset link. The answer is the same whether or not the account exists.
+/// Asks the backend to send a reset link by e-mail, or a 6-digit code by e-mail or WhatsApp. The answer is the same
+/// whether or not the account exists.
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
@@ -22,6 +24,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   late final TextEditingController _tenant;
   final TextEditingController _identifier = TextEditingController();
 
+  /// `link`, `email` (a code by e-mail) or `whatsapp` (a code by WhatsApp).
+  String _method = 'link';
   bool _submitting = false;
   bool _sent = false;
   Object? _error;
@@ -48,12 +52,21 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       _sent = false;
     });
     try {
-      await ref.read(authRepositoryProvider).forgotPassword(
-            tenantCode: Validators.normalizeTenant(_tenant.text),
-            identifier: _identifier.text.trim(),
-          );
-      if (!mounted) return;
-      setState(() => _sent = true);
+      final tenant = Validators.normalizeTenant(_tenant.text);
+      final identifier = _identifier.text.trim();
+      if (_method == 'link') {
+        await ref.read(authRepositoryProvider).forgotPassword(tenantCode: tenant, identifier: identifier);
+        if (!mounted) return;
+        setState(() => _sent = true);
+      } else {
+        await ref.read(authRepositoryProvider).requestResetCode(tenantCode: tenant, identifier: identifier, channel: _method);
+        if (!mounted) return;
+        // The code screen takes it from here.
+        context.push(Uri(
+          path: '/reset-code',
+          queryParameters: <String, String>{'tenant': tenant, 'identifier': identifier, 'channel': _method},
+        ).toString());
+      }
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _error = error);
@@ -81,12 +94,24 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                   children: <Widget>[
                     Text(s.t('forgot.help')),
                     const SizedBox(height: 16),
+                    Text(s.t('forgot.method'), style: Theme.of(context).textTheme.bodyMedium),
+                    const SizedBox(height: 8),
+                    SegmentedButton<String>(
+                      segments: <ButtonSegment<String>>[
+                        ButtonSegment<String>(value: 'link', label: Text(s.t('forgot.viaLink'))),
+                        ButtonSegment<String>(value: 'email', label: Text(s.t('forgot.viaEmailCode'))),
+                        ButtonSegment<String>(value: 'whatsapp', label: Text(s.t('forgot.viaWhatsApp'))),
+                      ],
+                      selected: <String>{_method},
+                      onSelectionChanged: _submitting ? null : (Set<String> next) => setState(() => _method = next.first),
+                    ),
+                    const SizedBox(height: 16),
                     if (_sent) ...<Widget>[
                       NoticeBanner(text: s.t('forgot.sent')),
                       const SizedBox(height: 16),
                     ],
                     if (_error != null) ...<Widget>[
-                      NoticeBanner(text: s.errorText(_error!), isError: true),
+                      NoticeBanner(text: otpErrorText(s, _error!), isError: true),
                       const SizedBox(height: 16),
                     ],
                     TextFormField(
@@ -113,12 +138,12 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                       onPressed: _submitting ? null : _submit,
                       child: _submitting
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Text(s.t('forgot.submit')),
+                          : Text(_method == 'link' ? s.t('forgot.submit') : s.t('forgot.sendCode')),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
-                      onPressed: () => context.push('/reset-password'),
-                      child: Text(s.t('forgot.haveToken')),
+                      onPressed: () => context.push(_method == 'link' ? '/reset-password' : '/reset-code'),
+                      child: Text(_method == 'link' ? s.t('forgot.haveToken') : s.t('forgot.haveCode')),
                     ),
                     TextButton(
                       onPressed: () => context.canPop() ? context.pop() : context.go('/login'),

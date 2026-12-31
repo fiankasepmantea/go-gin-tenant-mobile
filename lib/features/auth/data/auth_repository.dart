@@ -62,14 +62,65 @@ class AuthRepository {
     );
   }
 
+  /// POST /auth/password/otp/request sends a one-time code by [channel] (`email` or `whatsapp`). Like the link, it
+  /// answers 202 whether or not the account exists.
+  Future<void> requestResetCode({required String tenantCode, required String identifier, required String channel}) async {
+    await _api.post(
+      '/auth/password/otp/request',
+      authenticated: false,
+      data: <String, dynamic>{'tenant_code': tenantCode, 'identifier': identifier, 'channel': channel},
+    );
+  }
+
+  /// POST /auth/password/otp/reset sets the new password with the code. A wrong or expired code is `validation_failed`
+  /// with the field `code`.
+  Future<void> resetPasswordWithCode({
+    required String tenantCode,
+    required String identifier,
+    required String code,
+    required String newPassword,
+  }) async {
+    await _api.post(
+      '/auth/password/otp/reset',
+      authenticated: false,
+      data: <String, dynamic>{
+        'tenant_code': tenantCode,
+        'identifier': identifier,
+        'code': code,
+        'new_password': newPassword,
+      },
+    );
+  }
+
+  /// POST /auth/password/change/otp sends a code to the own e-mail address or WhatsApp number.
+  Future<void> requestChangeCode(String channel) async {
+    await _api.post('/auth/password/change/otp', data: <String, dynamic>{'channel': channel});
+  }
+
   /// POST /auth/password/change. The server ends every session of the user, including this one, so the stored
-  /// tokens are dropped and the user signs in again.
-  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+  /// tokens are dropped and the user signs in again. [otp] is the code of [requestChangeCode], needed when the
+  /// server asks for one (a `validation_failed` on the field `code`).
+  Future<void> changePassword({required String currentPassword, required String newPassword, String? otp}) async {
     await _api.post(
       '/auth/password/change',
-      data: <String, dynamic>{'current_password': currentPassword, 'new_password': newPassword},
+      data: <String, dynamic>{
+        'current_password': currentPassword,
+        'new_password': newPassword,
+        if (otp != null && otp.isNotEmpty) 'otp': otp,
+      },
     );
     await _tokens.clear();
+  }
+
+  /// POST /auth/account/contact/otp sends a code to the NEW e-mail address or number, so only its owner can add it.
+  Future<void> requestContactCode({required String channel, required String contact}) async {
+    await _api.post('/auth/account/contact/otp', data: <String, dynamic>{'channel': channel, 'contact': contact});
+  }
+
+  /// PUT /auth/account/contact changes the e-mail address or number with the code sent to it. 409 `conflict` when
+  /// another account has it.
+  Future<void> changeContact({required String channel, required String contact, required String code}) async {
+    await _api.put('/auth/account/contact', data: <String, dynamic>{'channel': channel, 'contact': contact, 'code': code});
   }
 
   /// GET /auth/me
