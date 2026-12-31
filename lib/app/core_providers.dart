@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/api/secure_token_store.dart';
-import '../core/api/tokens.dart';
-import '../core/config/app_config.dart';
+import 'package:go_gin_tenant_mobile/core/api/secure_token_store.dart';
+import 'package:go_gin_tenant_mobile/core/api/tokens.dart';
+import 'package:go_gin_tenant_mobile/core/config/app_config.dart';
 
 /// Build-time configuration. Tests override it.
 final Provider<AppConfig> appConfigProvider = Provider<AppConfig>((Ref ref) => AppConfig.fromEnvironment());

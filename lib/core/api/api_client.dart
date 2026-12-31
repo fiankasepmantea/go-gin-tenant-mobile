@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
-import '../config/app_config.dart';
-import 'api_exception.dart';
-import 'tokens.dart';
+import 'package:go_gin_tenant_mobile/core/api/api_exception.dart';
+import 'package:go_gin_tenant_mobile/core/api/tokens.dart';
+import 'package:go_gin_tenant_mobile/core/config/app_config.dart';
 
 /// Called once when the session cannot continue (the refresh token was refused).
 typedef SessionExpiredCallback = void Function();

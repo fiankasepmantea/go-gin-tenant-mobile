@@ -39,10 +39,11 @@ group must be granted the endpoints the screens call (a group created with `--al
 ## Layout
 
 ```text
-lib/app/        providers, session, router, MaterialApp
-lib/core/       api client, tokens, config, i18n, shared widgets
-lib/features/   auth, users, groups, units, positions, structure, account, update  (screens, repositories, models)
-test/           api client, i18n parity, session and router, users controller, login form
+lib/app/        session, router, app shell, app-wide providers, MaterialApp
+lib/core/       api client, tokens, config, i18n, theme, validation, shared widgets
+lib/features/   one folder per feature: data/ screens/ widgets/ logic/   (auth, users, groups, units, positions,
+                structure, tenant, account, update)
+test/           mirrors lib/: test/features/<feature>/, test/core/<area>/, test/support/ for fakes
 ```
 
 More: [docs/architecture.md](docs/architecture.md), [docs/getting-started.md](docs/getting-started.md)

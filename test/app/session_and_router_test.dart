@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_gin_tenant_mobile/app/providers.dart';
-import 'package:go_gin_tenant_mobile/app/router.dart';
-import 'package:go_gin_tenant_mobile/core/api/tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:go_gin_tenant_mobile/app/core_providers.dart';
+import 'package:go_gin_tenant_mobile/app/router.dart';
+import 'package:go_gin_tenant_mobile/app/session.dart';
+import 'package:go_gin_tenant_mobile/core/api/tokens.dart';
 import '../support/memory_token_store.dart';
 
 Future<ProviderContainer> _container({Tokens? tokens, Map<String, Object> prefs = const <String, Object>{}}) async {

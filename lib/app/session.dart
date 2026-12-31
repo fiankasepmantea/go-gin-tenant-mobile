@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core_providers.dart';
+import 'package:go_gin_tenant_mobile/app/core_providers.dart';
 
 enum SessionStatus { loading, signedOut, signedIn }
 

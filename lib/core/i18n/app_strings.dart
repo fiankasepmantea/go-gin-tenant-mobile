@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 
-import '../api/api_exception.dart';
-import 'strings_en.dart';
-import 'strings_id.dart';
+import 'package:go_gin_tenant_mobile/core/api/api_exception.dart';
+import 'package:go_gin_tenant_mobile/core/i18n/strings_en.dart';
+import 'package:go_gin_tenant_mobile/core/i18n/strings_id.dart';
 
 /// UI texts in Indonesian and English. The Indonesian map defines the keys and the English map must have exactly
 /// the same keys (test/core/app_strings_test.dart checks it). Use `{name}` in a text for values.

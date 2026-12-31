@@ -1,22 +1,23 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../core/i18n/app_strings.dart';
-import '../features/account/account_screen.dart';
-import '../features/auth/forgot_password_screen.dart';
-import '../features/auth/login_screen.dart';
-import '../features/auth/reset_password_screen.dart';
-import '../features/groups/group_form_screen.dart';
-import '../features/groups/groups_screen.dart';
-import '../features/groups/permissions_screen.dart';
-import '../features/structure/structure_screen.dart';
-import '../features/users/import_screen.dart';
-import '../features/users/my_permissions.dart';
-import '../features/users/transfers_screen.dart';
-import '../features/users/user_form_screen.dart';
-import '../features/users/users_screen.dart';
-import 'providers.dart';
+import 'package:go_gin_tenant_mobile/app/home_shell.dart';
+import 'package:go_gin_tenant_mobile/app/session.dart';
+import 'package:go_gin_tenant_mobile/app/splash_screen.dart';
+import 'package:go_gin_tenant_mobile/features/account/screens/account_screen.dart';
+import 'package:go_gin_tenant_mobile/features/auth/screens/forgot_password_screen.dart';
+import 'package:go_gin_tenant_mobile/features/auth/screens/login_screen.dart';
+import 'package:go_gin_tenant_mobile/features/auth/screens/reset_password_screen.dart';
+import 'package:go_gin_tenant_mobile/features/groups/screens/group_form_screen.dart';
+import 'package:go_gin_tenant_mobile/features/groups/screens/groups_screen.dart';
+import 'package:go_gin_tenant_mobile/features/groups/screens/permissions_screen.dart';
+import 'package:go_gin_tenant_mobile/features/structure/screens/structure_screen.dart';
+import 'package:go_gin_tenant_mobile/features/users/logic/user_form_mode.dart';
+import 'package:go_gin_tenant_mobile/features/users/screens/import_screen.dart';
+import 'package:go_gin_tenant_mobile/features/users/screens/transfers_screen.dart';
+import 'package:go_gin_tenant_mobile/features/users/screens/user_form_screen.dart';
+import 'package:go_gin_tenant_mobile/features/users/screens/users_screen.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
@@ -52,7 +53,7 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
       return redirectFor(ref.read(sessionProvider).status, state.uri.toString());
     },
     routes: <RouteBase>[
-      GoRoute(path: '/splash', builder: (BuildContext context, GoRouterState state) => const _Splash()),
+      GoRoute(path: '/splash', builder: (BuildContext context, GoRouterState state) => const SplashScreen()),
       GoRoute(path: '/login', builder: (BuildContext context, GoRouterState state) => const LoginScreen()),
       GoRoute(
         path: '/forgot-password',
@@ -162,92 +163,3 @@ final Provider<GoRouter> routerProvider = Provider<GoRouter>((Ref ref) {
   ref.onDispose(router.dispose);
   return router;
 });
-
-class _Splash extends StatelessWidget {
-  const _Splash();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
-  }
-}
-
-/// The bottom navigation around the main areas. The Groups area is left out for a user who may not read groups (see
-/// [canReadGroupsProvider]), and the Structure area (units and positions) for a user who may read neither; the branch
-/// indexes of the router stay the same.
-class HomeShell extends ConsumerWidget {
-  const HomeShell({super.key, required this.shell});
-
-  static const int usersBranch = 0;
-  static const int groupsBranch = 1;
-  static const int accountBranch = 2;
-  static const int structureBranch = 3;
-
-  final StatefulNavigationShell shell;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = context.s;
-    final canReadGroups = ref.watch(canReadGroupsProvider);
-    final perms = ref.watch(permissionsProvider).valueOrNull ?? const MyPermissions(<String>{});
-    final canSeeStructure = mayReadUnits(perms) || mayReadPositions(perms);
-
-    // The router branch behind each visible destination.
-    final branches = <int>[
-      usersBranch,
-      if (canReadGroups) groupsBranch,
-      if (canSeeStructure) structureBranch,
-      accountBranch,
-    ];
-
-    // The user is on an area the server says they may not use: move them to the first area.
-    if ((!canReadGroups && shell.currentIndex == groupsBranch) ||
-        (!canSeeStructure && shell.currentIndex == structureBranch)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => shell.goBranch(usersBranch));
-    }
-
-    final selected = branches.indexOf(shell.currentIndex);
-    return Scaffold(
-      body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected < 0 ? 0 : selected,
-        onDestinationSelected: (int index) {
-          final branch = branches[index];
-          shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
-        },
-        destinations: <NavigationDestination>[
-          for (final branch in branches) _destination(s, branch),
-        ],
-      ),
-    );
-  }
-
-  NavigationDestination _destination(AppStrings s, int branch) {
-    switch (branch) {
-      case usersBranch:
-        return NavigationDestination(
-          icon: const Icon(Icons.people_outline),
-          selectedIcon: const Icon(Icons.people),
-          label: s.t('nav.users'),
-        );
-      case groupsBranch:
-        return NavigationDestination(
-          icon: const Icon(Icons.group_outlined),
-          selectedIcon: const Icon(Icons.group),
-          label: s.t('nav.groups'),
-        );
-      case structureBranch:
-        return NavigationDestination(
-          icon: const Icon(Icons.account_tree_outlined),
-          selectedIcon: const Icon(Icons.account_tree),
-          label: s.t('nav.structure'),
-        );
-      default:
-        return NavigationDestination(
-          icon: const Icon(Icons.person_outline),
-          selectedIcon: const Icon(Icons.person),
-          label: s.t('nav.account'),
-        );
-    }
-  }
-}
