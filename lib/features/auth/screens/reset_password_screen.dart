@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,12 +29,35 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   final TextEditingController _confirm = TextEditingController();
 
   bool _submitting = false;
+  bool _checking = false;
+  bool _linkDead = false;
   Object? _error;
 
   @override
   void initState() {
     super.initState();
     _token = TextEditingController(text: widget.initialToken ?? '');
+    final token = widget.initialToken?.trim() ?? '';
+    if (token.isNotEmpty) {
+      _checking = true;
+      unawaited(_checkLink(token));
+    }
+  }
+
+  /// A link that was used or has expired is refused at once, before anybody types a password. Any other failure (no
+  /// network, a server error) shows the form: the reset itself decides.
+  Future<void> _checkLink(String token) async {
+    var dead = false;
+    try {
+      await ref.read(authRepositoryProvider).checkResetToken(token);
+    } on ApiException catch (error) {
+      dead = error.status == 400 && error.code == 'invalid_request';
+    }
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _linkDead = dead;
+    });
   }
 
   @override
@@ -84,6 +109,42 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     final s = context.s;
     final v = Validators(s);
+    if (_checking || _linkDead) {
+      return Scaffold(
+        appBar: AppBar(title: Text(s.t('reset.title'))),
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: _checking
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: 16),
+                          Text(s.t('reset.checking')),
+                        ],
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          NoticeBanner(text: s.t('reset.invalid'), isError: true),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: () => context.go('/forgot-password'),
+                            child: Text(s.t('reset.askNew')),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(s.t('reset.title'))),
       body: SafeArea(

@@ -43,6 +43,25 @@ ApiException _fieldError(String field) => ApiException(
     );
 
 void main() {
+  group('AuthRepository reset link check', () {
+    test('asks the API whether the link can still be used, without a session', () async {
+      final s = _setup((RequestOptions o) => jsonResponse(204, null));
+      await s.repo.checkResetToken('tenant.token');
+      final r = s.adapter.requests.single;
+      expect(r.path, '/auth/password/reset/check');
+      expect(r.data, <String, dynamic>{'token': 'tenant.token'});
+      expect(r.headers.containsKey('Authorization'), isFalse);
+    });
+
+    test('a used or expired link is a 400 invalid_request', () async {
+      final s = _setup((RequestOptions o) => jsonResponse(400, <String, Object?>{'success': false, 'code': 'invalid_request', 'message': 'invalid'}));
+      await expectLater(
+        s.repo.checkResetToken('used.token'),
+        throwsA(isA<ApiException>().having((ApiException e) => e.code, 'code', 'invalid_request')),
+      );
+    });
+  });
+
   group('AuthRepository one-time codes', () {
     test('asks for a reset code without a token', () async {
       final s = _setup(_accepted);
