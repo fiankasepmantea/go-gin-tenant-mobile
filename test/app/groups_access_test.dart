@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_gin_tenant_mobile/app/providers.dart';
+
 import 'package:go_gin_tenant_mobile/core/api/api_exception.dart';
-import 'package:go_gin_tenant_mobile/features/groups/group.dart';
+import 'package:go_gin_tenant_mobile/features/groups/data/group.dart';
+import 'package:go_gin_tenant_mobile/features/groups/logic/groups_providers.dart';
 
 ProviderContainer _container(Future<List<Group>> Function() groups) {
   final container = ProviderContainer(

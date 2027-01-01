@@ -48,7 +48,7 @@ membandingkan versi itu dengan versi yang terdaftar di backend (`/api/v1/app-ver
 di backend). iOS: <https://docs.flutter.dev/deployment/ios>.
 
 Ganti application id (`com.example.go_gin_tenant_mobile`), nama aplikasi, dan ikon sebelum dipublikasikan. Untuk
-mengganti warna, ubah `seed` di `lib/core/ui/theme.dart`.
+mengganti warna, ubah `seed` di `lib/core/theme/theme.dart`.
 
 ## Struktur dan impor
 

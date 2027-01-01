@@ -1,4 +1,4 @@
-import 'api_exception.dart';
+import 'package:go_gin_tenant_mobile/core/api/api_exception.dart';
 
 /// The pair of tokens the API hands out at login and refresh.
 class Tokens {

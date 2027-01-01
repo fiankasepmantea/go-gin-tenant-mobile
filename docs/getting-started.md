@@ -45,7 +45,7 @@ compares that version with the one registered in the backend (`/api/v1/app-versi
 `docs/app-versions.md`). iOS: <https://docs.flutter.dev/deployment/ios>.
 
 Change the application id (`com.example.go_gin_tenant_mobile`), the app name and the icon before publishing. To
-rebrand the colors change `seed` in `lib/core/ui/theme.dart`.
+rebrand the colors change `seed` in `lib/core/theme/theme.dart`.
 
 ## Structure and import
 

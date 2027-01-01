@@ -1,8 +1,8 @@
 import 'package:go_gin_tenant_mobile/core/api/parsing.dart';
-import 'package:go_gin_tenant_mobile/features/auth/auth_repository.dart';
-import 'package:go_gin_tenant_mobile/features/auth/me.dart';
-import 'package:go_gin_tenant_mobile/features/users/user.dart';
-import 'package:go_gin_tenant_mobile/features/users/users_repository.dart';
+import 'package:go_gin_tenant_mobile/features/auth/data/auth_repository.dart';
+import 'package:go_gin_tenant_mobile/features/auth/data/me.dart';
+import 'package:go_gin_tenant_mobile/features/users/data/user.dart';
+import 'package:go_gin_tenant_mobile/features/users/data/users_repository.dart';
 
 User fakeUser(String id, {bool active = true, String? groupId}) => User(
       id: id,

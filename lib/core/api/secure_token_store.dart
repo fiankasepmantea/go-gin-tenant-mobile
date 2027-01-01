@@ -1,6 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import 'tokens.dart';
+import 'package:go_gin_tenant_mobile/core/api/tokens.dart';
 
 /// Tokens in the Android Keystore (EncryptedSharedPreferences) and the iOS Keychain.
 class SecureTokenStore implements TokenStore {

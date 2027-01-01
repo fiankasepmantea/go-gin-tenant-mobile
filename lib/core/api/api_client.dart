@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
-import '../config/app_config.dart';
-import 'api_exception.dart';
-import 'tokens.dart';
+import 'package:go_gin_tenant_mobile/core/api/api_exception.dart';
+import 'package:go_gin_tenant_mobile/core/api/tokens.dart';
+import 'package:go_gin_tenant_mobile/core/config/app_config.dart';
 
 /// Called once when the session cannot continue (the refresh token was refused).
 typedef SessionExpiredCallback = void Function();
@@ -142,6 +142,14 @@ class ApiClient {
 
   Future<void> _onError(DioException error, ErrorInterceptorHandler handler) async {
     final options = error.requestOptions;
+    // A suspended tenant (or one whose contract ended) is refused on every request, even with a token that has not
+    // expired: end the session so the app returns to the login.
+    if (error.response?.statusCode == 403 && options.extra[_authKey] != false && _toApiException(error).code == 'tenant_suspended') {
+      await _tokenStore.clear();
+      _onSessionExpired();
+      handler.next(error);
+      return;
+    }
     final unauthorized = error.response?.statusCode == 401;
     if (!unauthorized || options.extra[_authKey] == false || options.extra[_retriedKey] == true) {
       handler.next(error);

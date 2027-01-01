@@ -1,11 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../core/i18n/app_strings.dart';
-import '../core/ui/theme.dart';
-import '../features/update/update_gate.dart';
-import 'providers.dart';
-import 'router.dart';
+import 'package:go_gin_tenant_mobile/app/locale_provider.dart';
+import 'package:go_gin_tenant_mobile/app/router.dart';
+import 'package:go_gin_tenant_mobile/core/i18n/app_strings.dart';
+import 'package:go_gin_tenant_mobile/core/theme/theme.dart';
+import 'package:go_gin_tenant_mobile/features/update/widgets/update_gate.dart';
 
 class TenantConsoleApp extends ConsumerWidget {
   const TenantConsoleApp({super.key});

@@ -92,3 +92,24 @@ multipart field `file` to `POST /users/import`. "Check" adds `?dry_run=true` (no
 users, all or nothing. A 422 `validation_failed` lists `row N column` with a rule, shown per row. The file is limited to
 5 MiB (checked before the upload) and 500 users. The template is downloaded in the web console, not in the app. The only
 new dependency is `file_picker`, for the system file chooser (no storage permission needed).
+
+## One-time codes and contact data
+
+A forgotten password can be reset by an e-mail link, or by a 6-digit code sent by e-mail or WhatsApp
+(`POST /auth/password/otp/request`, then `/auth/password/otp/reset`; the `/reset-code` screen). Changing the own password asks
+for a code when the server says so (a 422 on the field `code`): the form then shows the channel choice and the code input,
+and the code goes along as `otp`. The **Account** screen shows the e-mail address and the WhatsApp number (`phone`, `+62…`),
+and changes either through `POST /auth/account/contact/otp` (the code goes to the NEW value) and `PUT /auth/account/contact`.
+The user forms have an optional WhatsApp number; an empty text removes it on edit. `otpErrorText` maps the field of the
+422 answer (`code`, `channel`, `contact`) and a 409 to a text.
+
+## Operator console
+
+The login screen has an **Operator console** entry (`/operator`, reachable signed out). The operator key is typed, checked
+with one call (`GET /operator/tenants`), and kept in `operatorKeyProvider`: **memory only**, never in the token store, the
+preferences or a log, and gone when the app closes or the operator leaves the console. Calls go through
+`OperatorRepository`, which sends `Authorization: Bearer <key>` with `authenticated: false`, so no user token is added and
+no refresh is tried. The console lists the tenants (search, filters, "needs attention" first), edits the contract (the
+server syncs the status: a renewed contract resumes a tenant that was stopped for the contract), renames, suspends and
+resumes, runs the contract check and creates a tenant with its first administrator. Every change reloads the list.
+The tenant logo is not edited here: the tenant administrator sets it in the Account screen.
