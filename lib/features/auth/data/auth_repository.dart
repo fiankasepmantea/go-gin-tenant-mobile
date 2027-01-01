@@ -62,6 +62,16 @@ class AuthRepository {
     );
   }
 
+  /// POST /auth/password/reset/check: whether the link of the e-mail can still be used. It does not use the link up.
+  /// A link that was used, has expired or is unknown is a 400 (`invalid_request`) and throws an [ApiException].
+  Future<void> checkResetToken(String token) async {
+    await _api.post(
+      '/auth/password/reset/check',
+      authenticated: false,
+      data: <String, dynamic>{'token': token},
+    );
+  }
+
   /// POST /auth/password/otp/request sends a one-time code by [channel] (`email` or `whatsapp`). Like the link, it
   /// answers 202 whether or not the account exists.
   Future<void> requestResetCode({required String tenantCode, required String identifier, required String channel}) async {

@@ -35,6 +35,8 @@ const Map<String, String> stringsId = <String, String>{
   'reset.submit': 'Atur ulang kata sandi',
   'reset.mismatch': 'Kedua kata sandi tidak sama.',
   'reset.invalid': 'Token tidak valid atau sudah kedaluwarsa. Minta tautan baru.',
+  'reset.checking': 'Memeriksa tautan…',
+  'reset.askNew': 'Minta tautan baru',
   'users.title': 'Pengguna',
   'users.count': '{n} pengguna di tenant ini.',
   'users.add': 'Tambah pengguna',

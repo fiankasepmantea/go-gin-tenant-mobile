@@ -35,6 +35,8 @@ const Map<String, String> stringsEn = <String, String>{
   'reset.submit': 'Reset password',
   'reset.mismatch': 'The two passwords do not match.',
   'reset.invalid': 'The token is not valid or has expired. Request a new link.',
+  'reset.checking': 'Checking the link…',
+  'reset.askNew': 'Ask for a new link',
   'users.title': 'Users',
   'users.count': '{n} users in this tenant.',
   'users.add': 'Add user',
